@@ -1,0 +1,513 @@
+/* 欢迎页与画布共用每张卡片的主题色。用渐变绘制高光，避免给每张浮动卡片单独做模糊。 */
+html[data-theme] .welcome-tile {
+  --cv-pigment: var(--tile-color);
+  --cv-wash: color-mix(in srgb, var(--tile-color) 26%, #fff);
+}
+html[data-theme] .cv-card {
+  --cv-pigment: var(--card-color);
+  --cv-wash: color-mix(in srgb, var(--card-fill) 42%, #fff);
+}
+html[data-theme] .cv-topic-box { --cv-pigment: var(--cv-box-color); }
+html[data-theme] :is(.welcome-tile, .cv-card, .cv-topic-box) {
+  --cv-sub: #413d58;
+  --cv-accent: color-mix(in srgb, var(--cv-pigment) 12%, #332354);
+  --cv-inset: #ffffff70;
+  --cv-edge: color-mix(in srgb, var(--cv-pigment) 35%, #9189c457);
+  --cv-light: #ffffffbf;
+  --cv-glow: color-mix(in srgb, var(--cv-wash, var(--cv-pigment)) 36%, transparent);
+  --cv-depth: 0 15px 29px -18px #40346955, 0 4px 10px -6px var(--cv-glow);
+}
+html[data-theme="dark"] :is(.welcome-tile, .cv-card, .cv-topic-box) {
+  --cv-wash: color-mix(in srgb, var(--cv-pigment) 15%, #0f142b);
+  --cv-sub: #d0d8f2;
+  --cv-accent: color-mix(in srgb, var(--cv-pigment) 75%, white);
+  --cv-inset: #080e254d;
+  --cv-edge: color-mix(in srgb, var(--cv-accent) 26%, #aebbfa35);
+  --cv-light: #d9e5ff1c;
+  --cv-glow: color-mix(in srgb, var(--cv-pigment) 13%, transparent);
+  --cv-depth: 0 15px 30px -15px #03051994, 0 4px 13px -6px var(--cv-glow);
+}
+/* 自定义色可为纯黑。深空卡片用 canvasCardFill 已提亮的颜色作强调，底色保留原始色相。 */
+html[data-theme="dark"] .cv-card {
+  --cv-accent: color-mix(in srgb, var(--card-fill) 74%, white);
+  --cv-wash: color-mix(in srgb, var(--cv-pigment) 10%, #161a35);
+  --cv-glow: color-mix(in srgb, var(--cv-pigment) 20%, transparent);
+  --cv-edge: color-mix(in srgb, var(--cv-accent) 21%, #b7bfff29);
+  --cv-light: #e3edff26;
+}
+html[data-theme="dark"] .welcome-tile {
+  --cv-accent: color-mix(in srgb, var(--tile-color) 25%, white);
+}
+html[data-theme] :is(.welcome-tile, .cv-card) {
+  color: var(--cos-ink);
+  background:
+    radial-gradient(ellipse at 102% -12%, var(--cv-glow), transparent 55%),
+    linear-gradient(145deg, var(--cv-inset), transparent 46%),
+    var(--cv-wash);
+  border-color: var(--cv-edge);
+  box-shadow: inset 0 1px 0 var(--cv-light), var(--cv-depth);
+}
+html[data-theme] :is(.welcome-tile, .cv-card):is(:hover, :focus-visible),
+html[data-theme] .cv-viewport.is-stack .cv-card.is-stack-focused {
+  border-color: color-mix(in srgb, var(--cv-edge), var(--cos-accent));
+  box-shadow: inset 0 1px 0 var(--cv-light), 0 0 0 3px var(--cv-glow), var(--cv-depth);
+}
+
+/* 欢迎页星幕，柔和轨道衬托中央入口。 */
+html[data-theme] .space-shell.on-welcome,
+html[data-theme] .welcome { background: var(--cos-sky); }
+html[data-theme] .welcome {
+  --welcome-ink: var(--cos-ink);
+  --welcome-muted: var(--cos-muted);
+  --welcome-star: #7658c659;
+}
+html[data-theme="dark"] .welcome { --welcome-star: #d0d9ff9c; }
+html[data-theme] .welcome-atmosphere {
+  background:
+    radial-gradient(ellipse 45% 55% at 50% 50%, transparent 72%, var(--cos-line) 72.25%, transparent 72.6%),
+    radial-gradient(ellipse 60% 75% at 50% 50%, transparent 72%, var(--cos-line) 72.15%, transparent 72.45%),
+    radial-gradient(ellipse at 50% 48%, #905bfb30, transparent 64%),
+    radial-gradient(ellipse at 38% 68%, #39dcf41a, transparent 46%);
+}
+html[data-theme] .welcome-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle, var(--welcome-star) .75px, transparent 1.2px) 0 0 / 101px 153px,
+    radial-gradient(circle, var(--welcome-star) 1px, transparent 1.6px) 61px 43px / 227px 201px;
+  mask-image: radial-gradient(ellipse, #000 35%, transparent 75%);
+}
+html[data-theme] .welcome-center {
+  color: var(--cos-ink);
+  background:
+    radial-gradient(ellipse 66% 39% at 50% 1%, #9270ff29, transparent),
+    radial-gradient(ellipse at 98% 100%, #4fcfea1f, transparent 57%),
+    var(--cos-panel);
+  border-color: var(--cos-edge);
+  box-shadow: var(--cos-shadow), 0 18px 60px -12px #8052e237;
+}
+html[data-theme] .welcome-center::before {
+  border-color: var(--cos-glint);
+  border-inline-end-color: #70ddec44;
+  border-inline-start-color: #8761e730;
+}
+html[data-theme] .welcome-tile::after { border-color: var(--cos-glint); }
+/* 星核参与入口卡的正常高度测量，文字换行和高倍缩放时仍给操作区留足空间。 */
+html[data-theme] .welcome-nucleus {
+  display: block;
+  height: clamp(54px, 8.4svh, 80px);
+  width: 100%;
+  margin: 0 auto 7px;
+  color: var(--cos-accent);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px #6850c82e);
+}
+html[data-theme="dark"] .welcome-nucleus { filter: drop-shadow(0 0 8px #a697ff4d); }
+html[data-theme] .welcome-eyebrow { font-size: 11px; letter-spacing: .09em; margin-bottom: 5px; }
+html[data-theme] .welcome-center h1 { letter-spacing: -.025em; margin-bottom: 7px; }
+html[data-theme] .welcome-description { font-size: 13px; line-height: 1.6; }
+html[data-theme] .welcome-inventory {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  gap: 2px 7px;
+  margin: 7px 0 15px;
+}
+html[data-theme] .welcome-inventory > span { color: var(--cos-accent); }
+html[data-theme] .welcome-companion { margin-top: 9px; font-size: 11px; white-space: normal; }
+html[data-theme] .welcome-enter { min-width: min(184px, 100%); letter-spacing: .04em; }
+html[data-theme] .welcome-enter > span { color: #d7fcff; }
+@media (max-height: 720px), (max-width: 600px) {
+  html[data-theme] .welcome-nucleus { height: 48px; margin-bottom: 4px; }
+  html[data-theme] .welcome-inventory { margin-block: 6px 12px; gap: 1px 4px; font-size: 10px; }
+  html[data-theme] .welcome-description { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  html[data-theme] .welcome-companion { font-size: 10px; }
+  html[data-theme] .welcome-enter { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-weave {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform .75s cubic-bezier(.22, .78, .22, 1);
+  }
+  .welcome:not(.welcome-paused) .welcome-center:has(.welcome-enter:is(:hover, :focus-visible)) .welcome-weave {
+    transform: rotate(12deg);
+  }
+}
+html[data-theme] .welcome :is(.welcome-description, .welcome-inventory, .welcome-footer,
+  .welcome-footer > button, .welcome-header-actions > [data-welcome-action],
+  .welcome-layout-caption > span:last-child, .welcome-companion) { color: var(--welcome-muted); }
+html[data-theme] .welcome :is(.welcome-eyebrow, [data-welcome-layout-status],
+  .welcome-footer > button:hover, .welcome-header-actions > [data-welcome-action]:hover,
+  .welcome-companion:hover) { color: var(--cos-accent); }
+html[data-theme] .welcome-account > span {
+  color: var(--cos-accent);
+  background: var(--cos-tint);
+  box-shadow: inset 0 0 0 1px var(--cos-line);
+}
+html[data-theme] .welcome-eyebrow > span {
+  background: var(--cos-accent);
+  box-shadow: 0 0 0 4px var(--cos-tint), 0 0 10px var(--cos-accent);
+}
+html[data-theme] .welcome-enter,
+html[data-theme] .cv-button.cv-create {
+  color: #fff;
+  background: var(--cos-primary);
+  border-color: #c4b8ff80;
+  box-shadow: inset 0 1px #ffffff40, 0 6px 18px -6px #6e39de75;
+}
+html[data-theme] .welcome-enter:hover,
+html[data-theme] .cv-button.cv-create:hover {
+  box-shadow: inset 0 1px #ffffff80, 0 8px 22px -5px #7443f4a8;
+}
+html[data-theme] .welcome-tile-wash {
+  background: linear-gradient(128deg, var(--cv-light), transparent 40%);
+}
+html[data-theme] .welcome-tile-top > span {
+  color: var(--cv-accent);
+  border-color: var(--cv-edge);
+  background: var(--cv-inset);
+  box-shadow: inset 0 1px var(--cv-light);
+  flex: none;
+}
+html[data-theme] .welcome-tile-top { width: 100%; }
+html[data-theme] .welcome-tile-top small {
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+/* 散落与整齐排列之间，给标题和底栏优先留出空间，只缩放中间的插图。 */
+@supports (container-type: size) {
+  html[data-theme] .welcome-tile-art { container: welcome-art / size; transform: none; }
+  .welcome-tile-art > * { flex: none; transform-origin: right center; scale: .88; }
+  @container welcome-art (max-height: 64px) or (max-width: 96px) {
+    .welcome-tile-art > * { scale: .65; }
+  }
+  @container welcome-art (max-height: 48px) or (max-width: 72px) {
+    .welcome-tile-art > * { scale: .48; }
+  }
+  @container welcome-art (max-height: 36px) or (max-width: 56px) {
+    .welcome-tile-art > * { scale: .32; }
+  }
+  @container welcome-art (max-height: 24px) or (max-width: 38px) {
+    .welcome-tile-art > * { visibility: hidden; }
+  }
+}
+html[data-theme] .welcome-tile-bottom { width: 100%; font-variant-numeric: tabular-nums; }
+html[data-theme] .welcome-tile-bottom > svg { flex: none; }
+html[data-theme] :is(.welcome-tile-top small, .welcome-tile-bottom) {
+  color: var(--cv-sub);
+  opacity: 1;
+  border-color: var(--cv-edge);
+}
+html[data-theme] .welcome-tile-bottom > svg { color: var(--cv-accent); }
+html[data-theme="dark"] .welcome-tile-art :is(.welcome-orbit, .welcome-object, .welcome-letters) {
+  color: var(--cv-accent);
+}
+html[data-theme="dark"] .welcome-tile-art :is(.welcome-checks > span, .welcome-calendar,
+  .welcome-object i, .welcome-orbit span, .welcome-papers i, .welcome-books i) {
+  background: color-mix(in srgb, var(--cv-accent) 16%, var(--cv-wash));
+  border-color: var(--cv-edge);
+}
+html[data-theme="dark"] .welcome-object > svg { filter: drop-shadow(2px 3px 0 #0003); }
+html[data-theme="dark"] .welcome-papers i:nth-child(3) {
+  background: var(--cv-wash);
+  box-shadow: inset 0 0 0 1px var(--cv-edge);
+}
+html[data-theme="dark"] .welcome-papers span { color: #ffbde1; }
+html[data-theme="dark"] :is(.welcome-checks i, .welcome-calendar i, .welcome-bars i),
+html[data-theme="dark"] .welcome-books i::after { background: var(--cv-edge); }
+html[data-theme="dark"] .welcome-checks b { border-color: var(--cv-sub); }
+html[data-theme="dark"] .welcome-calendar i.marked { background: var(--cv-accent); }
+
+/* 保留 canvas.js 驱动的网点尺寸、平移与缩放。 */
+html[data-theme] .space-desktop {
+  --cv-ink: var(--cos-ink);
+  --cv-muted: var(--cos-muted);
+  --cv-plane: #eeeffbc9;
+  --cv-dot: #7065af47;
+}
+html[data-theme="dark"] .space-desktop {
+  --cv-plane: #0a1025bd;
+  --cv-dot: #aeb8ff4d;
+}
+html[data-theme] .cv-viewport {
+  background-color: var(--cv-plane);
+  background-image: radial-gradient(circle, var(--cv-dot) .9px, transparent 1.3px);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 1px 0 var(--cos-glint), inset 0 12px 54px #5447ab0d;
+}
+html[data-theme] .cv-viewport::before {
+  background:
+    radial-gradient(ellipse at 89% 0%, #8362fb2e, transparent 49%),
+    radial-gradient(ellipse at 8% 95%, #31cce11c, transparent 49%),
+    radial-gradient(ellipse at 51% 61%, var(--cos-soft), transparent 63%);
+}
+html[data-theme] :is(.cv-save-state, .cv-eyebrow, .cv-help, .cv-help-button, .cv-snap,
+  .cv-pan-hint, .cv-pan-hint > span:last-child, .cv-settings-hint, .cv-help-list p,
+  .cv-archive-list small, .cv-stack-readout, .cv-stack-controls > span,
+  .cv-topic-box-option small, .cv-topic-box-directory small) { color: var(--cos-muted); }
+html[data-theme] :is(.cv-title-dot, .cv-archives, .cv-home-link, .cv-archive-list > button > svg,
+  .cv-snap[aria-pressed=true], .cv-snap[aria-pressed=true] svg) { color: var(--cos-accent); }
+html[data-theme] :is(.cv-open-settings, .cv-setting-switch, .cv-topic-box-options legend,
+  .cv-help-list strong, .cv-archive-list > button) {
+  color: var(--cos-ink);
+  border-color: var(--cos-line);
+}
+html[data-theme] .cv-archive-list > button > span {
+  color: var(--cos-ink);
+  background: color-mix(in srgb, var(--space-color) 20%, var(--cos-panel));
+  border-color: var(--cos-glint);
+}
+html[data-theme] .space-desktop .cv-compact-header .cv-head-actions,
+html[data-theme] .cv-viewport.is-stack .cv-stack-scroll {
+  scrollbar-color: var(--cos-accent) transparent;
+}
+html[data-theme] .space-desktop .cv-compact-header .cv-zoom-controls,
+html[data-theme] :is(.cv-button, .cv-view-tabs, .cv-fullscreen-toggle, .cv-zoom-controls,
+  .cv-stack-controls, .cv-stack-pointer, .cv-topic-box-options, .cv-arrange-options > button,
+  .cv-topic-box-option, .cv-topic-box-directory button, .cv-empty, .cv-ai-fallback) {
+  color: var(--cos-ink);
+  background: var(--cos-glass);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 1px 0 var(--cos-glint), 0 3px 10px #32227608;
+}
+html[data-theme] :is(.cv-view-tabs button, .cv-zoom-controls button, .cv-stack-controls > button) {
+  color: var(--cos-muted);
+}
+html[data-theme] .cv-zoom-controls > i { background: var(--cos-line); }
+html[data-theme] .cv-compact-header .cv-head-actions .cv-button,
+html[data-theme] .cv-compact-header .cv-zoom-controls {
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme] .cv-compact-header .cv-button.cv-topics-toggle {
+  background: linear-gradient(112deg, var(--cos-tint), #6acfe21c), var(--cos-glass);
+  border-color: var(--cos-edge);
+  color: var(--cos-accent);
+}
+html[data-theme] .cv-compact-header .cv-zoom-controls button { border-radius: 10px; }
+html[data-theme] :is(.cv-zoom-controls button:hover, .cv-view-tabs button[aria-pressed=true],
+  .cv-stack-controls > button:hover:not(:disabled), .cv-open-settings:hover,
+  .cv-button:not(.cv-create):hover, .cv-button[aria-pressed=true],
+  .cv-fullscreen-toggle:hover, .cv-fullscreen-toggle[aria-pressed=true],
+  .cv-topic-box-option:has(input:checked), .cv-topic-box-directory button:hover,
+  .cv-arrange-options > button:is(:hover, [aria-pressed=true]), .cv-ai-fallback:hover) {
+  color: var(--cos-accent);
+  background: var(--cos-tint);
+  border-color: var(--cos-accent);
+}
+html[data-theme] .cv-stack-rail::before {
+  background: linear-gradient(transparent, var(--cos-line) 12% 88%, transparent);
+  box-shadow: 1px 0 0 var(--cos-glint);
+}
+html[data-theme] .cv-stack-pointer {
+  color: var(--cos-accent);
+  background: var(--cos-panel);
+  border-color: var(--cos-accent);
+  box-shadow: inset 0 1px var(--cos-glint), 0 3px 16px #7443f44d;
+}
+html[data-theme] .cv-stack-pointer:is(:hover, :active) {
+  color: #fff;
+  background: var(--cos-primary);
+}
+html[data-theme] .cv-color-swatch {
+  background: var(--swatch);
+  border-color: var(--cos-panel);
+  box-shadow: 0 0 0 1px var(--cos-line);
+  color: #211932;
+}
+html[data-theme] .cv-color-options input[type=color] { border-color: var(--cos-line); }
+html[data-theme] :is(.cv-setting-switch input, .cv-topic-box-option > input[type="checkbox"],
+  .cv-preview-metric progress) { accent-color: var(--cos-accent); }
+
+/* 拖动、上传、编辑、堆叠焦点与放置预览各自保留状态反馈。 */
+html[data-theme] .cv-card::before {
+  background:
+    radial-gradient(ellipse 80% 49% at 2% 0%, var(--cv-light), transparent),
+    linear-gradient(143deg, transparent 61%, var(--cv-glow));
+}
+/* 延续三维内外双轨，用同一个装饰层绘制镜面边缘与卫星，不参与拖放命中。 */
+html[data-theme] .cv-card:not(.is-uploading)::after {
+  width: 172px;
+  height: 98px;
+  right: -62px;
+  top: -46px;
+  border-color: var(--cv-edge);
+  background:
+    radial-gradient(circle at 30% 94%, var(--cv-light) 1px, var(--cv-accent) 2px, transparent 3.5px),
+    radial-gradient(ellipse at center, transparent 54%, var(--cv-edge) 55%, transparent 56%);
+  box-shadow: 0 0 0 12px color-mix(in srgb, var(--cv-light) 18%, transparent);
+  transform: rotate(-21deg);
+}
+html[data-theme] .cv-home .cv-card-foot > button { font-weight: 650; }
+html[data-theme] .cv-card .cv-card-menu svg { stroke-width: 2.3; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html[data-theme] .cv-card:not(.is-uploading)::after,
+  html[data-theme] :is(.cv-card-foot > button, .cv-topics-toggle, .cv-create) > svg {
+    transition: transform 380ms cubic-bezier(.21,.8,.25,1);
+  }
+  html[data-theme] .cv-card:not(.is-uploading):hover::after { transform: rotate(-31deg) translate(-6px, 2px); }
+  html[data-theme] .cv-card-foot > button:hover > svg { transform: translateX(3px); }
+  html[data-theme] .cv-topics-toggle:hover > svg { transform: rotate(-22deg); }
+  html[data-theme] .cv-create:hover > svg { transform: rotate(90deg); }
+}
+html[data-theme] .cv-viewport.is-stack .cv-card:not(.is-stack-focused) {
+  box-shadow: inset 0 1px 0 var(--cv-light), 0 6px 13px -9px #16103669;
+}
+html[data-theme] .cv-viewport .cv-card:is(.is-positioned, .is-longpress-lifted) {
+  border-color: var(--cos-accent);
+  box-shadow: 0 2px 0 var(--cv-edge), 0 20px 48px -13px #1a154970, 0 0 34px var(--cv-glow);
+}
+html[data-theme] .cv-viewport .cv-card.is-drop-target {
+  box-shadow: 0 0 0 4px var(--cos-accent), 0 0 30px #9e68ff88;
+}
+html[data-theme] .cv-drop-overlay {
+  background: var(--cos-panel);
+  color: var(--cos-accent);
+  border-color: var(--cos-accent);
+}
+html[data-theme] .cv-drop-overlay span { color: var(--cos-muted); }
+html[data-theme] .is-editing .cv-card { outline-color: var(--cos-accent); }
+html[data-theme] .cv-card :is(.cv-space-symbol, .cv-topic-chip, .cv-english-actions > button,
+  .cv-content-preview, .cv-task-lines > div > span:first-child) {
+  border-color: var(--cv-edge);
+  background: var(--cv-inset);
+  box-shadow: inset 0 1px var(--cv-light);
+}
+html[data-theme] .cv-card :is(.cv-drag, .cv-card-menu, .cv-resize, .cv-card-foot > button,
+  .cv-space-symbol, .cv-topic-chip, .cv-english-actions > button) {
+  color: var(--cv-accent);
+}
+html[data-theme] .cv-card :is(.cv-drag, .cv-card-menu, .cv-resize, .cv-english-actions > button):hover,
+html[data-theme] .cv-card .cv-resize:focus-visible,
+html[data-theme] .is-editing .cv-card :is(.cv-resize, .cv-drag) {
+  background: var(--cos-panel);
+  color: var(--cos-accent);
+  border-color: var(--cv-edge);
+  box-shadow: inset 0 1px var(--cv-light);
+}
+html[data-theme] .cv-card :is(h2, .cv-stack-title, .cv-space-counts, .cv-card-detail,
+  .cv-task-lines > div, .cv-content-preview, .cv-english-word, .cv-card-foot > button:hover) {
+  color: var(--cos-ink);
+}
+html[data-theme] .cv-card :is(.cv-card-top-label, .cv-card-kicker, .cv-card-copy > p,
+  .cv-card-foot > span, .cv-ledger-total > span, .cv-content-preview > small, .cv-preview-label,
+  .cv-ai-title p, .cv-ai-connection, .cv-card-body > p) { color: var(--cv-sub); }
+html[data-theme] .cv-card :is(.cv-card-detail > strong, .cv-ledger-total > strong, .cv-preview-number,
+  .cv-preview-app-mark, .cv-topic-label) { color: var(--cv-accent); }
+html[data-theme] .cv-card .cv-custom-art { color: color-mix(in srgb, var(--cv-accent) 20%, transparent); }
+html[data-theme] .cv-card :is(.cv-card-foot, .cv-preview-table th, .cv-preview-table td) {
+  border-color: var(--cv-edge);
+}
+html[data-theme] .cv-preview-table th { background: var(--cv-inset); }
+html[data-theme] .cv-card .cv-preview-list > .is-done { opacity: 1; color: var(--cv-sub); }
+html[data-theme] .cv-card-ai {
+  background:
+    radial-gradient(ellipse at 8% 0%, var(--cv-glow), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, #46c9e921, transparent 46%),
+    var(--cos-panel);
+}
+html[data-theme] .cv-card .cv-ai-orbit {
+  background: linear-gradient(135deg, #a985fe35, #5adcea33);
+  border-color: var(--cv-edge);
+  color: var(--cos-accent);
+  box-shadow: inset 0 1px var(--cv-light), 0 3px 14px var(--cv-glow);
+}
+html[data-theme] .cv-english-word > span { -webkit-text-stroke-color: var(--cv-accent); }
+html[data-theme="dark"] .cv-card .cv-review-art { color: var(--cv-accent); }
+html[data-theme="dark"] .cv-card :is(.cv-sticker-art, .cv-course-art > span, .cv-review-art > span) {
+  background: linear-gradient(145deg, var(--cv-glow), transparent), var(--cv-wash);
+  color: var(--cv-accent);
+  border-color: var(--cv-edge);
+}
+html[data-theme="dark"] .cv-card .cv-course-art > span:nth-child(2) {
+  color: #98f5e8;
+  background: #224550;
+}
+html[data-theme="dark"] .cv-card .cv-review-art > span {
+  background: linear-gradient(var(--cv-accent), var(--cv-glow));
+}
+
+/* 内页画布复用待办与灵感卡片。 */
+html[data-theme] .cv-card :is(.task-card-status, .task-board-item .task-text strong,
+  .capture-board-item .capture-card-copy p) { color: var(--cos-ink); }
+html[data-theme] .cv-card :is(.interior-card-source, .interior-card-excerpt, .capture-tag,
+  .task-board-item.is-done .task-text strong) { color: var(--cv-sub); }
+html[data-theme] .cv-card .task-board-item.is-done .interior-card-excerpt { opacity: 1; }
+html[data-theme] .cv-card :is(.task-card-status .task-category, .task-card-status .task-check,
+  .capture-board-item .attachment, .capture-board-item footer .icon-btn) {
+  color: var(--cv-accent);
+  background: var(--cv-inset);
+  border-color: var(--cv-edge);
+}
+html[data-theme] .cv-card .task-card-status .task-check[aria-pressed=true] {
+  color: #fff;
+  background: var(--cos-primary);
+}
+html[data-theme] .cv-card .capture-board-item footer .text-btn { color: var(--cv-accent); }
+
+/* The acrylic shell and its cards share the star's hue, including the detached deal layer. */
+html[data-theme] :is(.cv-topic-box-create, .cv-topic-box-locate, .cv-box-sync) {
+  color: var(--cos-accent);
+  border-color: var(--cos-edge);
+}
+.cv-topic-box {
+  --cb-ink: #211f41;
+  --cb-muted: #575471;
+  --cb-accent: color-mix(in srgb, var(--cv-topic-color) 50%, #201a44);
+  --cb-paper: color-mix(in srgb, var(--cv-topic-color) 5%, #fff);
+  --cb-surface: color-mix(in srgb, var(--cv-topic-color) 12%, #f7f8ffe8);
+  --cb-line: color-mix(in srgb, var(--cv-topic-color) 32%, #6d639b26);
+  --cb-shadow: #36266e2a;
+  --cb-sheen: #ffffffdb;
+  --cb-lip: #f9fbffb5;
+  --cb-side: color-mix(in srgb, var(--cv-topic-color) 24%, #b4b9d9);
+}
+html[data-theme="dark"] .cv-topic-box {
+  --cb-ink: #faf9ff;
+  --cb-muted: #ccd5ed;
+  --cb-accent: color-mix(in srgb, var(--cv-topic-color) 50%, white);
+  --cb-paper: color-mix(in srgb, var(--cv-topic-color) 9%, #1a2240);
+  --cb-surface: color-mix(in srgb, var(--cv-topic-color) 13%, #121931ef);
+  --cb-line: color-mix(in srgb, var(--cv-topic-color) 46%, #dcefff4f);
+  --cb-shadow: #01051b91;
+  --cb-sheen: #ebf6ff4d;
+  --cb-lip: #162342c9;
+  --cb-side: color-mix(in srgb, var(--cv-topic-color) 34%, #161c40);
+}
+
+/* 小宇的悬浮入口与对话建议。 */
+html[data-theme] .companion-launcher.assistant-fab {
+  background: linear-gradient(110deg, var(--cos-tint), transparent 72%), var(--cos-panel);
+  border-color: var(--cos-glint);
+  box-shadow: var(--cos-shadow), 0 0 0 1px var(--cos-line);
+}
+html[data-theme] :is(.companion-orb, .welcome-pet) {
+  background: radial-gradient(ellipse at 32% 12%, #a79aff, #7643e3 60%, #5137af 98%);
+  box-shadow: inset 0 1px 2px #fff8, inset 0 -4px #2a176740, 0 4px 14px #7341dc54;
+}
+html[data-theme] .companion-orb::before { box-shadow: 0 0 8px #63e6dc70; }
+html[data-theme] .companion-launcher:hover { border-color: var(--cos-accent); }
+html[data-theme] :is(.companion-caption, .companion-intro p) { color: var(--cos-ink); }
+html[data-theme] :is(.companion-caption small, .companion-intro small, .companion-ideas button span) {
+  color: var(--cos-muted);
+}
+html[data-theme] .companion-ideas button {
+  background: var(--cos-glass);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 1px var(--cos-glint);
+  color: var(--cos-ink);
+}
+html[data-theme] .companion-ideas button:hover {
+  background: var(--cos-tint);
+  border-color: var(--cos-accent);
+  color: var(--cos-accent);
+}
+html[data-theme] :is(.welcome, .space-desktop, .cv-arrange-options, .cv-topic-box-directory,
+  .companion-ideas) :is(button, a, .cv-viewport, .cv-card):focus-visible,
+html[data-theme] .cv-topic-box.is-topic-box-located .cv-topic-box-toggle:focus,
+html[data-theme] .companion-launcher:focus-visible { outline-color: var(--cos-focus); }

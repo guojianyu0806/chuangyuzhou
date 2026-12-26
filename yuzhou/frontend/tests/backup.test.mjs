@@ -541,3 +541,27 @@ test('confirmed topics round trip while imports preserve newer assignments and u
   invalid.workspaceTopics.assignments.push(invalid.workspaceTopics.assignments[0]);
   assert.throws(()=>validateBackup(backup(invalid)),/主题归类/);
 });
+
+test('sized boxes and sync ownership round-trip while older backups preserve customized layouts', () => {
+  const source = state();
+  const oldBox = {
+    id: '9dab1966-2aa4-4bfb-9b36-c3dfbcf36cc6', title: '活动资料',
+    x: -74, y: 452, collapsed: false, cardIds: ['student-union','hidden-module']
+  };
+  const currentBox = {
+    ...oldBox, width: 660, height: 380, layout: 'coverflow',
+    sourceTopic: '社团', managedIds: ['student-union']
+  };
+  source.canvas = {...layout(true), topicBoxes: [currentBox]};
+  const restored = validateBackup(JSON.parse(JSON.stringify(backup(source))));
+  assert.deepEqual(restored.state.canvas, source.canvas);
+  assert.deepEqual(mergeBackup(state(), restored).state.canvas, source.canvas);
+  const old = state();
+  old.canvas = {...layout(true), topicBoxes: [oldBox]};
+  const legacy = validateBackup(backup(old));
+  assert.deepEqual(legacy.state.canvas.topicBoxes, [oldBox]);
+  assert.deepEqual(mergeBackup(source, legacy).state.canvas.topicBoxes, [currentBox]);
+  const invalid = structuredClone(source);
+  invalid.canvas.topicBoxes[0].managedIds = ['missing-member'];
+  assert.throws(() => validateBackup(backup(invalid)), /收纳盒/);
+});

@@ -1,6 +1,7 @@
 import {getCustomBlocks,createCustomBlock,updateCustomBlock,validateBlockData} from './custom-blocks-model.js';
 import {escapeHTML as esc} from './services.js';
 import {mountMiniapp} from './miniapp-runtime.js';
+import {RED_TEAM_PROBES,createTelemetryState,recordTelemetryEvent,watchdogMetrics,formatBytes} from './sandbox-xray-model.js';
 import {getWorkbench,configureWorkbench} from './workbench-model.js';
 import {placeBlock} from './placement-model.js';
 import {placeSpaceBlock,spaceWorkbenchLayout} from './space-workbench-model.js';
@@ -141,9 +142,37 @@ export function customBlockEditor(ctx,inputOrId={},options={}){
 }
 
 export function mountCustomBlockPage(ctx,id){
-  const {root,state,toast}=ctx;let active=true,disposeRuntime=null,runId=0,timer=null;
+  const {root,state,toast}=ctx;let active=true,disposeRuntime=null,runId=0,timer=null,xrayTimer=null,xrayOpen=false,telemetry=createTelemetryState();
   const get=()=>find(state,id);
-  function stop(){runId++;disposeRuntime?.();disposeRuntime=null;const host=root.querySelector('[data-cb-runtime]');if(host)host.replaceChildren();}
+  function paintXray(){
+    const panel=root.querySelector('[data-sx-panel]');if(!panel||panel.hidden)return;
+    const wd=watchdogMetrics(telemetry,Date.now());
+    const dotEl=panel.querySelector('[data-sx-dot]'),bytesEl=panel.querySelector('[data-sx-bytes]'),rateEl=panel.querySelector('[data-sx-rate]'),beatEl=panel.querySelector('[data-sx-beat]'),barEl=panel.querySelector('[data-sx-bar]'),logsEl=panel.querySelector('[data-sx-logs]');
+    if(dotEl)dotEl.className=`sx-dot is-${telemetry.status}`;
+    if(bytesEl)bytesEl.textContent=`${formatBytes(telemetry.lastPacketBytes)} / 64 KB`;
+    if(rateEl)rateEl.textContent=`${telemetry.msgPerSec} msg/s · 累计 ${formatBytes(telemetry.totalBytes)}`;
+    panel.querySelectorAll('[data-cb-probe]').forEach(btn=>btn.setAttribute('aria-pressed',String(telemetry.activeProbeId===btn.dataset.cbProbe&&telemetry.status!=='idle')));
+    if(beatEl){
+      if(telemetry.status==='running'){
+        beatEl.textContent=wd.health==='ok'?`心跳正常 #${telemetry.heartbeatCount}（${(wd.remainingMs/1000).toFixed(1)}s 裕度）`:`心跳失联！${(wd.remainingMs/1000).toFixed(1)}s 后自动熔断`;
+        beatEl.className=`sx-metric-v is-${wd.health}`;
+      }else if(telemetry.status==='blocked'){
+        beatEl.textContent='护栏已触发熔断/拦截 ✓';beatEl.className='sx-metric-v is-warn';
+      }else{
+        beatEl.textContent='等待运行或演练';beatEl.className='sx-metric-v';
+      }
+    }
+    if(barEl){barEl.style.width=`${Math.round(wd.ratio*100)}%`;barEl.dataset.health=wd.health;}
+    if(logsEl){
+      const latest=telemetry.logs.slice(0,3);
+      const nextKey=latest.map(entry=>`${entry.at}:${entry.tone}:${entry.text}`).join('|')||'empty';
+      if(logsEl.dataset.logKey!==nextKey){
+        logsEl.dataset.logKey=nextKey;
+        logsEl.innerHTML=latest.length?latest.map(entry=>`<div class="sx-log-item is-${entry.tone}"><span>${esc(entry.text)}</span></div>`).join(''):'<div class="sx-log-item is-neutral"><span>点击「运行小程序」或下方红队探针，实时查看隔离边界遥测。</span></div>';
+      }
+    }
+  }
+  function stop(){runId++;clearInterval(xrayTimer);xrayTimer=null;disposeRuntime?.();disposeRuntime=null;const host=root.querySelector('[data-cb-runtime]');if(host)host.replaceChildren();}
   function status(message){const el=root.querySelector('[data-cb-status]');if(el)el.textContent=message;}
   function running(value){const run=root.querySelector('[data-cb-action="run"]'),stopButton=root.querySelector('[data-cb-action="stop"]');if(run)run.disabled=value;if(stopButton)stopButton.disabled=!value;}
   function mutate(patch){const result=saveCustomBlockChange(ctx,workspace=>updateCustomBlock(workspace,id,patch));return result;}
@@ -152,17 +181,49 @@ export function mountCustomBlockPage(ctx,id){
     if(block.kind==='note')return `<article class="cb-note">${esc(c.text||'还没有正文，点击编辑开始记录。')}</article>`;
     if(block.kind==='checklist')return `<div class="cb-checklist">${c.items.map(item=>`<label class="cb-check-item ${item.done?'is-done':''}"><input type="checkbox" data-cb-check="${esc(item.id)}" ${item.done?'checked':''}><span>${esc(item.label)}</span></label>`).join('')||'<p class="muted">还没有事项，点击编辑添加。</p>'}</div>`;
     if(block.kind==='links')return `<div class="cb-links">${c.items.map(item=>`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(item.label)}</strong><small>${esc(item.url)}</small><span aria-hidden="true">↗</span></a>`).join('')||'<p class="muted">还没有链接，点击编辑添加。</p>'}</div>`;
-    if(block.kind==='progress')return `<div class="cb-progress"><strong>${esc(c.value)} <small>/ ${esc(c.target)} ${esc(c.unit||'')}</small></strong><progress value="${Math.min(c.value,c.target)}" max="${c.target}"></progress><form data-cb-progress><label class="field">更新当前数值<input type="number" name="value" step="any" min="0" required value="${esc(c.value)}"></label><button class="btn primary" type="submit">保存进度</button></form></div>`;
+    if(block.kind==='progress')return `<div class="cb-progress"><strong>${esc(c.value)} <small>/ ${esc(c.target)} ${esc(c.unit||'')}</small></strong><progress value="${Math.min(c.value,c.target)}" max="${c.target}"></progress><form data-cb-progress><label class="field">更新当前数值<input name="value" type="number" step="any" min="0" required value="${esc(c.value)}"></label><button class="btn primary" type="submit">保存进度</button></form></div>`;
     if(block.kind==='countdown'){const today=new Date(),start=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()),target=Date.parse(`${c.date}T00:00:00Z`),days=Math.round((target-start)/86400000);return `<div class="cb-countdown"><span>${days<0?'距目标日期已过去':days===0?'目标就在今天':'距离目标还有'}</span><strong>${Math.abs(days)}<small>天</small></strong><p>${esc(c.date)}</p></div>`;}
     if(block.kind==='table')return `<div class="cb-table-scroll"><table><thead><tr>${c.columns.map(column=>`<th scope="col">${esc(column.label)}</th>`).join('')}</tr></thead><tbody>${c.rows.map(row=>`<tr>${row.cells.map(cell=>`<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>${c.rows.length?'':'<p class="muted">暂无数据，点击编辑粘贴或录入。</p>'}</div>`;
-    return `<div class="cb-run-toolbar"><button type="button" class="btn primary" data-cb-action="run">运行小程序</button><button type="button" class="btn" data-cb-action="stop" disabled>停止</button><span>由平台组件显示界面，只保存本方块的数据。</span></div><p class="cb-runtime-status" data-cb-status role="status">尚未运行。保存源码或打开页面不会自动运行。</p><div class="cb-runtime-host" data-cb-runtime></div><details class="cb-saved-code"><summary>查看已保存的代码</summary><pre>${esc(c.code)}</pre></details>`;
+    return `<div class="cb-run-toolbar"><button type="button" class="btn primary" data-cb-action="run">运行小程序</button><button type="button" class="btn" data-cb-action="stop" disabled>停止</button><button type="button" class="btn sx-xray-btn" data-cb-action="xray" aria-pressed="${xrayOpen}">沙箱 X 光透视</button><span>由平台组件显示界面，只保存本方块的数据。</span></div><section class="sx-xray-panel" data-sx-panel ${xrayOpen?'':'hidden'} aria-label="沙箱安全遥测与红队演练"><div class="sx-panel-head"><span class="sx-dot is-idle" data-sx-dot aria-hidden="true"></span><strong>隔离沙箱实时安全透视</strong><small>所有网络与敏感权限在 Worker 原型链层不可逆封锁</small></div><div class="sx-metrics-grid"><div class="sx-metric"><span class="sx-metric-k">隔离边界</span><strong class="sx-metric-v is-ok">Sandbox + Blob Worker ✓</strong><small>13 项危险接口原型链封印</small></div><div class="sx-metric"><span class="sx-metric-k">外联与权限</span><strong class="sx-metric-v is-ok">0 外联 · CSP 锁死 ✓</strong><small>connect-src 'none' / 无 Cookie</small></div><div class="sx-metric"><span class="sx-metric-k">JSON 通道单包</span><strong class="sx-metric-v" data-sx-bytes>0 B / 64 KB</strong><small data-sx-rate>0 msg/s · 累计 0 B</small></div><div class="sx-metric"><span class="sx-metric-k">4s 死循环看门狗</span><strong class="sx-metric-v" data-sx-beat>等待运行或演练</strong><div class="sx-watchdog-track"><span class="sx-watchdog-bar" data-sx-bar></span></div></div></div><div class="sx-redteam-bar"><span class="sx-redteam-label">红队安全演练（仅隔离预览，绝不改动正式数据）：</span><div class="sx-redteam-btns">${RED_TEAM_PROBES.map(probe=>`<button type="button" class="sx-probe-btn" data-cb-probe="${esc(probe.id)}" aria-pressed="false" title="${esc(probe.summary)}">⚡ ${esc(probe.shortLabel)}</button>`).join('')}</div></div><div class="sx-log-strip" data-sx-logs aria-live="polite"></div></section><p class="cb-runtime-status" data-cb-status role="status">尚未运行。保存源码或打开页面不会自动运行。</p><div class="cb-runtime-host" data-cb-runtime></div><details class="cb-saved-code"><summary>查看已保存的代码</summary><pre>${esc(c.code)}</pre></details>`;
+  }
+  function launchSession({code,data,preview=false,probe=null,onData}){
+    stop();const generation=runId;
+    telemetry=createTelemetryState(Date.now());telemetry.status='starting';
+    if(probe)telemetry=recordTelemetryEvent(telemetry,{type:'probe',probeId:probe.id,label:probe.label});
+    running(true);status(probe?`红队演练中（隔离预览）· ${probe.label}`:'正在启动运行会话，操作成功后保存数据。');
+    paintXray();xrayTimer=setInterval(paintXray,200);
+    const host=root.querySelector('[data-cb-runtime]');
+    disposeRuntime=mountMiniapp(host,{
+      code,data,preview,onData,
+      onTelemetry:ev=>{if(!active||generation!==runId)return;telemetry=recordTelemetryEvent(telemetry,ev,Date.now());if(ev.type==='started'&&!probe)status('运行中 · 隔离沙箱实时保护，数据仅保存至本方块。');paintXray();},
+      onError:error=>{if(active&&generation===runId)status(probe?`🛡️ 红队拦截成功（${probe.expectedGuard}）：${error?.message||String(error)}`:`运行提示：${error?.message||String(error)}`);},
+      onStop:message=>{
+        if(!active||generation!==runId)return;
+        runId++;clearInterval(xrayTimer);xrayTimer=null;running(false);paintXray();
+        if(probe&&telemetry.status==='blocked'){
+          status(`🛡️ 安全护栏已拦截「${probe.label}」：${message}`);
+          if(host)host.innerHTML=`<div class="sx-intercept-card"><span class="sx-intercept-badge">🛡️ ${esc(probe.expectedGuard)}已生效</span><h4>${esc(probe.label)} → 拦截成功</h4><p>${esc(message)}</p><div class="sx-intercept-foot"><span>外层工作台与本方块正式数据 0 受影响</span><button type="button" class="btn primary compact" data-cb-action="run">立即恢复运行小程序</button></div></div>`;
+        }else{
+          status(message);
+        }
+      }
+    });
   }
   function render(){
     stop();if(!active)return;const block=get();
     if(!block){root.innerHTML='<div class="empty-state"><h2>暂时找不到这个方块</h2><button class="btn" data-cb-action="home">回到工作台</button></div>';return;}
     root.innerHTML=`<section class="cb-page" style="--cb-color:${block.color}"><div class="cb-back"><button type="button" class="text-btn" data-cb-action="home">← ${block.spaceId?'回到所属空间':'回到主工作台'}</button><button type="button" class="text-btn" data-cb-action="builder">在${block.spaceId?'所属空间':'主工作台'}搭建台摆放</button></div><header class="cb-page-head"><div><span class="cb-type">${customBlockType(block.kind)}</span><h1>${esc(block.title)}</h1><p>${esc(block.description||'按自己的需要创建和使用。')}</p></div><div class="cb-actions"><button type="button" class="btn" data-cb-action="edit">编辑方块</button><button type="button" class="btn" data-cb-action="archive">${block.archived?'恢复到工作台':'收起方块'}</button></div></header>${block.archived?'<p class="cb-archive-note">这个方块已收起，内容和运行数据保留。恢复后可继续使用。</p>':''}<section class="panel cb-content">${block.archived?'':content(block)}</section></section>`;
+    paintXray();
   }
   function onClick(event){
+    const probeId=event.target.closest('[data-cb-probe]')?.dataset?.cbProbe;
+    if(probeId&&active){
+      const probe=RED_TEAM_PROBES.find(p=>p.id===probeId);if(!probe)return;
+      xrayOpen=true;const panel=root.querySelector('[data-sx-panel]');if(panel)panel.hidden=false;
+      const xrayBtn=root.querySelector('[data-cb-action="xray"]');if(xrayBtn)xrayBtn.setAttribute('aria-pressed','true');
+      launchSession({code:probe.code,data:{},preview:true,probe});
+      return;
+    }
     const action=event.target.closest('[data-cb-action]')?.dataset.cbAction;if(!action||!active)return;
     const block=get();
     try{
@@ -170,12 +231,16 @@ export function mountCustomBlockPage(ctx,id){
       if(action==='builder')ctx.go('builder',block?.spaceId||'');
       if(action==='edit'){stop();if(get()?.kind==='miniapp'){status('已停止，保存代码后可重新运行。');running(false);}customBlockEditor(ctx,id);}
       if(action==='archive'){stop();mutate({archived:!get().archived});render();}
-      if(action==='stop'){stop();status('已停止，最近一次保存的运行数据保留。');running(false);}
+      if(action==='stop'){stop();telemetry=recordTelemetryEvent(telemetry,{type:'stopped',message:'用户已手动停止小程序'});paintXray();status('已停止，最近一次保存的运行数据保留。');running(false);}
+      if(action==='xray'){
+        xrayOpen=!xrayOpen;const panel=root.querySelector('[data-sx-panel]');if(panel)panel.hidden=!xrayOpen;
+        event.target.closest('[data-cb-action="xray"]')?.setAttribute('aria-pressed',String(xrayOpen));
+        paintXray();
+      }
       if(action==='run'){
-        stop();const block=get();if(!block||block.archived)return;
-        const generation=runId,write=createBlockDataWriter(ctx,id,{isActive:()=>active&&generation===runId});
-        running(true);status('正在启动运行会话，操作成功后保存数据。');
-        disposeRuntime=mountMiniapp(root.querySelector('[data-cb-runtime]'),{code:block.config.code,data:clone(block.data),onData:data=>{const result=write(data);status('运行中 · 数据已保存');return result;},onError:error=>{if(active&&generation===runId)status(`运行提示：${error?.message||String(error)}`);},onStop:message=>{if(!active||generation!==runId)return;runId++;running(false);status(message);}});
+        const current=get();if(!current||current.archived)return;
+        const nextGen=runId+1,write=createBlockDataWriter(ctx,id,{isActive:()=>active&&nextGen===runId});
+        launchSession({code:current.config.code,data:clone(current.data),preview:false,onData:data=>{const result=write(data);status('运行中 · 数据已保存');return result;}});
       }
     }catch(error){if(action==='run'){stop();running(false);}toast(error.message||'操作未完成，请重试。');status(error.message);}
   }

@@ -21,12 +21,13 @@ export function miniappJSON(value,maxBytes=MINIAPP_MESSAGE_BYTES,maxDepth=10){
   return JSON.parse(json);
 }
 
-export function mountMiniapp(host,{code,data,onData,onError,onStop,preview=false}={}){
+export function mountMiniapp(host,{code,data,onData,onError,onStop,onTelemetry,preview=false}={}){
   if(!host?.ownerDocument)throw new Error('缺少小程序运行容器');
   const doc=host.ownerDocument,win=doc.defaultView;
   // Terminal events are separate from recoverable persistence errors. Parent
   // cleanup stays silent; an already-ended run must not reset a newer session.
   const stopped=message=>{try{onStop?.(message);}catch{}};
+  const emitTelemetry=event=>{try{onTelemetry?.(event);}catch{}};
   let initial;
   try{
     if(typeof code!=='string'||!code.trim()||code.length>30000)throw new Error('小程序代码需为 1—30000 字符');
@@ -57,8 +58,8 @@ export function mountMiniapp(host,{code,data,onData,onError,onStop,preview=false
     try{frame.contentWindow?.postMessage({channel:MINIAPP_CHANNEL,token,type:'stop'},'*');}catch{}
     frame.remove();stop.disabled=true;if(message){status.textContent=message;stopped(message);}
   };
-  const fail=error=>{if(!active)return;dispose(error.message);status.setAttribute('role','alert');notify(error);};
-  const stopRun=()=>dispose('小程序已停止');
+  const fail=error=>{if(!active)return;emitTelemetry({type:'blocked',message:error.message});dispose(error.message);status.setAttribute('role','alert');notify(error);};
+  const stopRun=()=>{emitTelemetry({type:'stopped',message:'小程序已停止'});dispose('小程序已停止');};
   const receive=async event=>{
     if(!active||event.source!==frame.contentWindow)return;
     const raw=event.data;if(!raw||raw.channel!==MINIAPP_CHANNEL||raw.token!==token)return;
@@ -66,8 +67,8 @@ export function mountMiniapp(host,{code,data,onData,onError,onStop,preview=false
     try{message=miniappJSON(raw,MINIAPP_MESSAGE_BYTES,12);}catch(error){fail(error);return;}
     const now=Date.now();if(now-windowStart>=1000){windowStart=now;messages=0;}
     if(++messages>120){fail(new Error('小程序消息过于频繁，已停止'));return;}
-    if(message.type==='heartbeat'){lastBeat=now;return;}
-    if(message.type==='started'){lastBeat=now;status.textContent=preview?'预览运行中 · 数据仅在本次预览保留':'小程序运行中';return;}
+    if(message.type==='heartbeat'){lastBeat=now;emitTelemetry({type:'heartbeat',payload:message});return;}
+    if(message.type==='started'){lastBeat=now;status.textContent=preview?'预览运行中 · 数据仅在本次预览保留':'小程序运行中';emitTelemetry({type:'started',payload:message});return;}
     if(message.type==='error'){fail(new Error(String(message.message||'小程序运行失败').slice(0,400)));return;}
     if(message.type!=='save'||!Number.isSafeInteger(message.requestId)||message.requestId<1)return;
     if(saving){send({type:'saved',requestId:message.requestId,ok:false,message:'上一笔数据仍在保存，请稍后再试'});return;}
@@ -76,6 +77,7 @@ export function mountMiniapp(host,{code,data,onData,onError,onStop,preview=false
       const next=miniappJSON(message.data);
       if(!preview){if(typeof onData!=='function')throw new Error('当前小程序没有可用的数据保存入口');const result=await onData(next);if(result===false)throw new Error('小程序数据未保存');}
       if(!active)return;
+      emitTelemetry({type:'save',payload:next});
       status.textContent=preview?'预览运行中 · 数据仅在本次预览保留':'小程序运行中 · 数据已保存';
       send({type:'saved',requestId:message.requestId,ok:true});
     }catch(error){

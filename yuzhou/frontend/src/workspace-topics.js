@@ -5,6 +5,9 @@ import {canvasCardFill, homeCanvasCardAppearance} from './canvas.js';
 import {getCustomBlocks} from './custom-blocks-model.js';
 import {getSpaceIconMap} from './space-icons.js';
 import {mountWorkspaceTopicDrag} from './workspace-topic-drag.js';
+import {mountTopicScene, topicSceneMarkup} from './workspace-topics-3d.js';
+import {displayTopicTitle, requestCanvasBoxFocus} from './topic-display.js';
+import {renderTopicThinking} from './ai-status-ui.js';
 
 const API = '/api/workspace/topics';
 const sessions = new WeakMap();
@@ -34,7 +37,8 @@ function viewSession(key, loadDraft) {
       writing: false,
       notice: '',
       storageError: '',
-      saveVersion: 0
+      saveVersion: 0,
+      scene: {open: false, activeKey: null}
     });
   }
   return sessions.get(key);
@@ -76,13 +80,14 @@ export function mountWorkspaceTopics({
   root.innerHTML = [
     '<div class="wt-page" data-topics-view>',
     '  <header class="wt-header">',
-    '    <h1>按主题查看</h1>',
+    '    <h1>'+icon('layers',21)+'按主题查看</h1>',
     '    <button type="button" class="btn" data-topics-action="canvas">'+icon('arrow-left', 16)+'返回画布</button>',
     '  </header>',
     '  <section class="wt-toolbar" aria-label="查找与归类">',
     '    <label class="wt-search"><span class="sr-only">搜索卡片或主题</span>'+icon('search', 17),
     '      <input type="search" placeholder="搜索卡片或主题" maxlength="100" data-topics-search></label>',
     '    <div class="wt-tools"><span data-topics-count></span>',
+    '      <button type="button" class="btn wt3d-toggle" aria-controls="wt-3d-view" aria-pressed="false">'+icon('orbit',17)+'三维主题图</button>',
     '      <button type="button" class="btn primary" data-topics-action="suggest" title="AI 会读取所选卡片的名称、类型和简介">'+icon('sparkles', 17)+'AI 归类</button>',
     '      <button type="button" class="btn wt-undo" data-topics-action="undo" aria-label="撤销此批归类" title="撤销上次归类调整" hidden>'+icon('arrow-left', 16)+'<span>撤销</span></button></div>',
     '    <p class="wt-hint" data-topics-hint></p>',
@@ -90,6 +95,7 @@ export function mountWorkspaceTopics({
     '  <p class="wt-status" data-topics-status role="status" aria-live="polite" hidden></p>',
     '  <div data-topics-review></div>',
     '  <div data-topics-recovery></div>',
+    topicSceneMarkup,
     '  <div class="wt-content">',
     '    <section class="wt-groups" aria-label="主题分组" data-topics-groups></section>',
     '    <nav class="wt-index" aria-label="主题目录" hidden><span class="wt-index-heading">主题</span>',
@@ -122,6 +128,7 @@ export function mountWorkspaceTopics({
   const moveTarget = $('[data-topics-move-target]');
   const newTopic = $('[data-topics-new-topic]');
   const moveError = $('[data-topics-move-error]');
+  const scene = mountTopicScene({page, preferences: shared.scene, kinds, paint});
   search.value = view.query;
 
   function paint(host, markup) {
@@ -193,17 +200,26 @@ export function mountWorkspaceTopics({
     const layouts = new Map((workspace?.canvas?.cards || []).map(card => [card.id, card]));
     const records = new Map([...(workspace?.spaces || []), ...getCustomBlocks(workspace).items].map(card => [card.id, card]));
     const spaceIcons = getSpaceIconMap(workspace);
+    const appearances = new Map();
+    for (const [, entries] of topics) {
+      for (const card of entries) {
+        if (!appearances.has(card.id)) {
+          const appearance = homeCanvasCardAppearance(layouts.get(card.id) || card, records.get(card.id), spaceIcons.get(card.id));
+          appearances.set(card.id, {...appearance, fill: canvasCardFill(appearance.color)});
+        }
+      }
+    }
     paint(groupsHost, topics.map(([topic, entries]) => {
       const key = topicKey(topic);
       return '<details class="wt-group" data-topics-group="'+esc(key)+'" data-topics-drop="'+esc(key)+'"'+(closed.has(key) ? '' : ' open')+'>'+
         '<summary><span class="wt-group-dot" aria-hidden="true"></span><strong>'+esc(topic || '未归类')+
         '</strong><span class="wt-count">'+entries.length+' 张</span></summary>'+
         (entries.length ? '<ul class="wt-cards">'+entries.map(card => {
-          const appearance = homeCanvasCardAppearance(layouts.get(card.id) || card, records.get(card.id), spaceIcons.get(card.id));
-          return '<li class="wt-card" style="--wt-card-color:'+appearance.color+';--wt-card-fill:'+canvasCardFill(appearance.color)+'">'+
+          const appearance = appearances.get(card.id);
+          return '<li class="wt-card" style="--wt-card-color:'+appearance.color+';--wt-card-fill:'+appearance.fill+'">'+
             '<button type="button" class="wt-card-link" data-topics-open="'+esc(card.id)+'">'+
             '<span class="wt-card-mark" aria-hidden="true">'+icon(appearance.icon, 18)+'</span>'+
-            '<span class="wt-card-label"><small>'+esc(kinds[card.kind] || '')+'</small><strong>'+esc(card.title)+'</strong></span>'+
+            '<span class="wt-card-label"><small>'+esc(kinds[card.kind] || '')+'</small><strong>'+esc(displayTopicTitle(card.title, topic))+'</strong></span>'+
             '</button>'+
             '<button type="button" class="wt-card-move" data-topics-move="'+esc(card.id)+'" aria-label="移动'+esc(card.title)+'到其他主题" title="移动到其他主题"'+
             (locked ? ' disabled' : '')+'>'+icon('more', 17)+'</button>'+
@@ -217,15 +233,36 @@ export function mountWorkspaceTopics({
       const name = esc(topic ?? '未归类');
       return '<button type="button" class="wt-index-link" data-topics-jump="'+key+'" data-topics-drop="'+key+'" title="'+name+'">'+name+'</button>';
     }).join(''));
+    scene.update(topics, Boolean(view.query.trim()), {
+      appearances,
+      boxes: workspace?.canvas?.topicBoxes,
+      workspace,
+      selected,
+      review: view.review?.status === 'ready' ? view.review : null,
+      locked
+    });
     scheduleIndex();
   }
 
   function drawActions() {
     const count = selectedCards().length;
+    const suggesting = shared.generation || ['starting', 'pending'].includes(view.review?.status);
     $('[data-topics-count]').textContent = '已选 '+count+' 张';
-    $('[data-topics-action="suggest"]').disabled = !connected || !count || Boolean(view.review || view.operation) || busy();
+    const suggest = $('[data-topics-action="suggest"]');
+    suggest.disabled = !connected || !count || Boolean(view.review || view.operation) || busy();
+    suggest.classList.toggle('is-loading', suggesting);
+    if (suggesting) suggest.setAttribute('aria-busy', 'true');
+    else suggest.removeAttribute('aria-busy');
+    suggest.innerHTML = suggesting
+      ? '<span class="wt-spinner" aria-hidden="true"></span><span>归类中…</span>'
+      : icon('sparkles', 17)+'<span>AI 归类</span>';
+    suggest.title = !connected ? '连接个人工作台后可使用 AI 归类'
+      : suggesting ? '正在生成 AI 归类建议…'
+      : !count ? '请先勾选至少 1 张卡片再使用 AI 归类'
+      : view.review ? '请先审核或放弃当前归类草稿'
+      : 'AI 会读取所选卡片的名称、类型和简介';
     $('[data-topics-hint]').textContent = connected
-      ? '勾选卡片交给 AI 归类，长按可拖到其他主题。'
+      ? shared.scene.open ? '拖动旋转 3D 空间；可直接勾选卡片点 AI 归类，点击卡片进入原内容。' : '勾选卡片交给 AI 归类，长按可拖到其他主题。'
       : '连接个人工作台后可使用 AI 归类。';
     const confirm = $('[data-topics-action="confirm"]');
     if (confirm) {
@@ -348,8 +385,9 @@ export function mountWorkspaceTopics({
       const retry = review.status === 'failed' ? 'regenerate' : 'resume-suggest';
       const hint = generating ? '正在生成建议。切换页面后可以回来继续查看。'
         : (review.error || '暂未取得建议。可以用同一任务继续查询。');
+      const thinking = generating ? renderTopicThinking(review.status, review.cardIds?.length || selectedCards().length, esc) : '';
       paint(reviewHost, '<section class="wt-review" aria-label="AI 归类进度"><h2>AI 归类进度</h2>'+
-        '<p>'+esc(hint)+'</p><div class="wt-review-actions">'+
+        (thinking || '<p>'+esc(hint)+'</p>')+'<div class="wt-review-actions">'+
         (generating ? '' : '<button type="button" class="btn primary" data-topics-action="'+retry+'">'+
           (retry === 'regenerate' ? '重新生成建议' : '重试获取建议')+'</button>')+reset+'</div></section>');
       return;
@@ -369,7 +407,7 @@ export function mountWorkspaceTopics({
         : '可以修改主题或跳过卡片，确认后生效。')+'</p>'+
       '<datalist id="wt-known-topics">'+topicNames.map(topic => '<option value="'+esc(topic)+'"></option>').join('')+'</datalist>'+
       '<ul class="wt-review-list">'+cards.map(card =>
-        '<li class="wt-review-card"><div class="wt-review-copy"><strong>'+esc(card.title)+'</strong><small>'+
+        '<li class="wt-review-card"><div class="wt-review-copy"><strong>'+esc(displayTopicTitle(card.title, card.currentTopic))+'</strong><small>'+
         esc(card.currentTopic ? '当前主题 · '+card.currentTopic : '当前未归类')+
         (visible.has(card.id) ? '' : ' · 当前不可见')+'</small>'+
         (card.reason ? '<p>'+esc(card.reason)+'</p>' : '')+'</div>'+
@@ -389,9 +427,12 @@ export function mountWorkspaceTopics({
     const receipts = (currentTopics().receipts || []).filter(receipt => receipt.changes.some(isCandidate));
     const receipt = receipts.find(item => item.batchId === view.lastBatchId) || receipts.at(-1);
     const undo = $('[data-topics-action="undo"]');
+    const isMove = receipt?.kind === 'move';
     undo.hidden = receipt?.status !== 'confirmed';
     undo.disabled = moveLocked();
     undo.dataset.batch = receipt?.batchId ?? '';
+    undo.setAttribute('aria-label', isMove ? '撤销上次移动' : '撤销此批归类');
+    undo.title = isMove ? '撤销上次手动移动' : '撤销上次归类调整';
     paint(recoveryHost, view.operation && !shared.writing
       ? '<div class="wt-recovery"><span>保存结果待核对。</span>'+
         '<button type="button" class="btn" data-topics-action="retry"'+(!connected ? ' disabled' : '')+
@@ -565,12 +606,28 @@ export function mountWorkspaceTopics({
   function click(event) {
     const control = event.target.closest('button');
     if (!control || control.disabled) return;
+    if (scene.handle(control)) {
+      drawActions();
+      return;
+    }
     if (control.hasAttribute('data-topics-jump')) {
       jumpToTopic(control.dataset.topicsJump);
       return;
     }
     if (control.hasAttribute('data-topics-move')) {
       openMove(control.dataset.topicsMove);
+      return;
+    }
+    if (control.hasAttribute('data-topics-locate')) {
+      const id = control.dataset.topicsLocate;
+      if (get(state)?.canvas?.topicBoxes?.some(box => box.id === id)) {
+        saveScroll();
+        requestCanvasBoxFocus(id);
+        showCanvas();
+      } else {
+        shared.notice = '这个收纳盒已不在当前画布。';
+        draw();
+      }
       return;
     }
     if (control.hasAttribute('data-topics-open')) {
@@ -637,6 +694,7 @@ export function mountWorkspaceTopics({
       target.closest('li').querySelector('[data-topics-skip]').checked = false;
     }
     drawActions();
+    if (shared.scene.open) drawGroups();
     void persist();
   }
 
@@ -668,6 +726,7 @@ export function mountWorkspaceTopics({
       }
     } else return;
     drawActions();
+    if (shared.scene.open) drawGroups();
     void persist();
   }
 
@@ -720,6 +779,7 @@ export function mountWorkspaceTopics({
 
   return () => {
     active = false;
+    scene.destroy();
     cancelAnimationFrame(restoreFrame);
     cancelAnimationFrame(indexFrame);
     clearTimeout(pollTimer);

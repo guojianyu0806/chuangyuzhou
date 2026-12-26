@@ -1,0 +1,281 @@
+/* 课程画布沿用画布卡片的配色。阅读页只从课程和资料颜色中取色，正文用全局墨色。 */
+html[data-theme] .courses-page {
+  --course-tint: color-mix(in srgb, var(--course-color, var(--cos-accent)) 14%, var(--cos-glass));
+  --course-edge: color-mix(in srgb, var(--course-color, var(--cos-accent)) 36%, var(--cos-line));
+}
+html[data-theme] .course-card-workspace .course-detail-hero {
+  background: linear-gradient(118deg, var(--course-tint), var(--cos-glass));
+  border-color: var(--course-edge);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .course-card-workspace .course-detail-title .course-symbol {
+  color: color-mix(in srgb, var(--course-color) 36%, var(--cos-ink));
+  background: var(--cos-raised);
+  border-color: var(--course-edge);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .course-card-workspace .course-head-actions .btn {
+  color: var(--cos-ink);
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+}
+html[data-theme] .course-card-workspace .course-head-actions .btn.primary,
+html[data-theme] :is(.tt-page, .tt-detail) .btn.primary {
+  background: var(--cos-primary);
+  border-color: transparent;
+  color: white;
+  box-shadow: inset 0 1px var(--cos-glint), 0 4px 14px #6640be26;
+}
+html[data-theme] .course-reader-card {
+  --reader-edge: color-mix(in srgb, var(--reader-color) 36%, var(--cos-line));
+  border-color: var(--reader-edge);
+  background: var(--cos-panel);
+  color: var(--cos-ink);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .course-reader-top {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--reader-color) 16%, var(--cos-panel)), var(--cos-glass));
+  border-color: var(--reader-edge);
+}
+html[data-theme] :is(.course-reader-card .course-reading-head, .course-reader-card .course-reading-footer,
+    .course-ai-file-picker, .course-revisions details, .course-file-head) {
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.course-canvas-page .course-search, .course-reader-card .course-code,
+    .course-reader-card .course-source-callout, .course-timetable-links, .course-pdf-preview) {
+  background: var(--cos-input);
+  border-color: var(--cos-line);
+  color: var(--cos-copy);
+}
+html[data-theme] :is(.course-reader-card .course-note-body, .course-text-preview, .course-modal-info p,
+    .course-detail-card-meta, .course-canvas-chapters, .course-detail-navigation .tab span) {
+  color: var(--cos-copy);
+}
+html[data-theme] :is(.course-canvas-empty strong, .course-board-empty h2, .course-detail-title h1,
+    .course-reader-card .course-reading-head > h2, .course-reader-return) {
+  color: var(--cos-ink);
+}
+html[data-theme] :is(.course-canvas-page .course-example-hint, .course-detail-title p, .course-board-footnote,
+    .course-reader-card .course-reading-footer, .course-reader-top > span, .course-note-meta, .course-canvas-empty,
+    .course-board-empty, .course-board-empty p, .course-board-empty small, .course-timetable-links li span) {
+  color: var(--cos-muted);
+}
+html[data-theme] .course-note-body li::marker,
+html[data-theme] :is(.course-reader-card .course-note-overline,
+    .course-ai-file-picker legend, .course-title-link:hover) {
+  color: var(--cos-accent);
+}
+html[data-theme] :is(.course-detail-navigation-actions .course-ai-entry, .course-modal-info, .course-note-overline .badge) {
+  background: var(--cos-tint);
+  color: var(--cos-accent);
+  border-color: var(--cos-line);
+}
+html[data-theme] .course-ppt-symbol {
+  color: var(--cos-warm);
+  background: color-mix(in srgb, var(--cos-warm) 10%, var(--cos-raised));
+}
+html[data-theme] :is(.course-canvas-watermark, .course-detail-card-mark) {
+  color: color-mix(in srgb, var(--cos-ink) 12%, transparent);
+}
+html[data-theme] .courses-page :is(.course-search:focus-within, button:focus-visible, .course-workspace.dragging) {
+  outline-color: var(--cos-focus);
+}
+
+/* 周课表。保留每节课自己的 --tt-course、冲突边线及缩放尺寸。 */
+html[data-theme] :is(.tt-page, .tt-form, .tt-detail) {
+  --tt-ink: var(--cos-ink);
+  --tt-muted: var(--cos-muted);
+  --tt-accent: var(--cos-accent);
+  --tt-paper: var(--cos-panel);
+  --tt-line: var(--cos-line);
+  --tt-surface: var(--cos-raised);
+  --tt-selected: color-mix(in srgb, var(--cos-accent) 13%, var(--cos-panel));
+  --tt-warning: var(--cos-warm);
+  --tt-warning-bg: color-mix(in srgb, var(--cos-warm) 9%, var(--cos-panel));
+}
+html[data-theme] :is(.tt-weekbar, .tt-grid-scroll) { box-shadow: var(--cos-shadow); }
+html[data-theme] .tt-grid-day b {
+  color: white;
+  background: var(--cos-primary);
+}
+html[data-theme] :is(.tt-course, .tt-list-course, .tt-detail-heading) {
+  color: var(--tt-ink);
+  background: color-mix(in srgb, var(--tt-course) 16%, var(--tt-paper));
+  border-color: color-mix(in srgb, var(--tt-course) 48%, var(--tt-line));
+  border-left-color: color-mix(in srgb, var(--tt-course) 80%, var(--tt-ink));
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] :is(.tt-course, .tt-list-course):hover {
+  background: color-mix(in srgb, var(--tt-course) 22%, var(--tt-paper));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tt-course) 16%, transparent);
+}
+html[data-theme] :is(.tt-course > small, .tt-course-open > small, .tt-list-time small,
+    .tt-list-main > span, .tt-list-main > small) {
+  color: var(--cos-copy);
+}
+html[data-theme] .tt-course-schedule {
+  color: var(--tt-ink);
+  background: var(--tt-paper);
+  border-color: color-mix(in srgb, var(--tt-course) 40%, var(--tt-line));
+}
+html[data-theme] .tt-page :is(button, input, .tt-course):focus-visible { outline-color: var(--cos-focus); }
+
+/* 英语练习。相同阅读底色下，题目、进度、记录和资料通过细边线和图标区分。 */
+html[data-theme] .english-card-workspace {
+  --en-ink: var(--cos-ink);
+  --en-border: var(--cos-line);
+  --en-mint: color-mix(in srgb, var(--cos-teal) 10%, var(--cos-raised));
+  --en-rose: color-mix(in srgb, var(--cos-danger) 9%, var(--cos-raised));
+  --en-mint-edge: color-mix(in srgb, var(--cos-teal) 38%, var(--cos-line));
+  --en-rose-edge: color-mix(in srgb, var(--cos-danger) 38%, var(--cos-line));
+}
+html[data-theme] .english-page.english-card-workspace .english-hero,
+html[data-theme] .english-page.english-card-workspace .english-word-card {
+  color: var(--cos-ink);
+  background:
+    radial-gradient(ellipse 55% 140% at 100% 20%, color-mix(in srgb, var(--cos-teal) 12%, transparent), transparent),
+    var(--cos-wash), var(--cos-glass);
+  border-color: var(--cos-edge);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .english-card-workspace .english-orbit { border-color: var(--cos-edge); }
+html[data-theme] .english-card-workspace .english-book {
+  background: var(--cos-primary);
+  border-color: var(--cos-edge);
+  box-shadow: inset 0 1px var(--cos-glint), 0 10px 32px #4c2ba94a;
+}
+html[data-theme] .english-page :is(.english-stat, .english-today, .english-week,
+    .english-coach, .english-reading-text, .english-question, .english-library-picker, .english-prompt,
+    .english-draft-card, .english-audio-card, .english-mistake, .english-word-actions, .english-word-filters,
+    .english-session, .english-attempt-summary, .english-materials .material-card, .english-exercise-footer, .english-reference) {
+  color: var(--cos-ink);
+  background: var(--cos-glass);
+  border-color: var(--cos-line);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .english-page :is(.english-exercise-head, .english-vocabulary > .section-head,
+    .english-records > .section-head, .english-materials > .section-head, .english-feedback-placeholder,
+    .empty-state) {
+  background: var(--cos-wash), var(--cos-glass);
+  color: var(--cos-copy);
+  border-color: var(--cos-edge);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .english-page :is(.english-goals span, .english-round-icon, .english-coach-icon,
+    .english-stat-icon, .english-audio-icon, .english-material-icon, .english-session-dot, .english-main-tab span, .english-main-tab,
+    .english-practice-type, .english-word-filters .chip, .english-coach .btn, .material-card .btn) {
+  background: var(--cos-raised);
+  color: var(--cos-accent);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .english-page :is(.english-stat-icon.mint, .english-session-dot.listening) { color: var(--cos-teal); }
+html[data-theme] .english-page :is(.english-stat-icon.pink, .english-session-dot.vocabulary) { color: var(--cos-danger); }
+html[data-theme] .english-page :is(.english-main-tab.active, .english-practice-type.active,
+    .english-word-filters .chip.is-active, .english-main-tab:hover, .english-practice-type:hover) {
+  background: var(--cos-tint);
+  border-color: var(--cos-edge);
+  outline-color: var(--cos-accent);
+  color: var(--cos-accent);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .english-page :is(.english-main-tabs, .material-card footer,
+    .english-answer-letter, .english-library-selects select) { border-color: var(--cos-line); }
+html[data-theme] .english-page :is(.english-reading-text, .english-word-example, .english-word-meaning,
+    .english-materials .material-card p, .english-reference ul, .english-library-selects label, .english-prompt,
+    .english-draft-label, .english-session > b, .english-note) { color: var(--cos-copy); }
+html[data-theme] .english-page :is(.english-hero h2, .english-goals b, .english-stat strong,
+    .english-exercise-head h2, .english-question legend, .english-progress-ring strong, .english-progress-copy strong,
+    .english-session strong, .english-attempt-summary > strong, .english-word-card > strong, .english-mistake h4,
+    .english-audio-upload strong, .english-library-picker strong, .english-prompt > strong) { color: var(--cos-ink); }
+html[data-theme] .english-page :is(.english-card-label, .english-draft-card .english-card-label,
+    .english-audio-card .english-card-label, .english-source, .english-hero h2 span, .english-kicker,
+    .english-reading-text p > span, .english-explanation strong, .english-audio-file strong,
+    .english-gentle-empty > span, .english-reference summary) { color: var(--cos-accent); }
+html[data-theme] .english-page [data-card-label]::before { color: var(--cos-accent); }
+html[data-theme] .english-page :is(.muted, .english-hero p, .english-goals, .english-stat small, .english-stat em,
+    .english-progress-ring span, .english-progress-copy p, .english-footnote, .english-chart-day, .english-coach p,
+    .english-offline, .english-draft-meta, .english-audio-upload > span:last-child, .english-audio-file small,
+    .english-word-source, .english-phonetic, .english-word-invite, .english-word-translation, .english-gentle-empty p,
+    .english-session > div > span, .english-attempt-summary > small, .english-materials .material-card small,
+    .english-library-picker small, .english-reference small) { color: var(--cos-muted); }
+html[data-theme] .english-page :is(.english-library-selects select, .english-draft,
+    .english-audio-upload, .english-audio-file, .english-answer, .english-explanation, .english-attempt-summary p) {
+  background: var(--cos-input);
+  border-color: var(--cos-line);
+  color: var(--cos-copy);
+}
+html[data-theme] .english-page .english-draft::placeholder { color: var(--cos-muted); }
+html[data-theme] .english-page .english-draft:focus {
+  border-color: var(--cos-focus);
+  box-shadow: 0 0 0 3px var(--cos-halo);
+}
+html[data-theme] .english-page :is(.english-answer, .english-audio-upload):has(input:focus-visible),
+html[data-theme] .english-page button:focus-visible { outline-color: var(--cos-focus); }
+
+/* 选中态只应用于尚未判分的选项。 */
+html[data-theme] .english-page .english-question legend > span,
+html[data-theme] .english-page .english-answer:where(:not(.is-correct, .is-wrong)):has(input:checked) .english-answer-letter {
+  color: white;
+  border-color: transparent;
+  background: var(--cos-primary);
+  box-shadow: none;
+}
+html[data-theme] .english-page .english-answer:where(:not(.is-correct, .is-wrong)):has(input:checked) {
+  border-color: var(--cos-accent);
+  background: var(--cos-tint);
+  color: var(--cos-ink);
+  box-shadow: none;
+}
+html[data-theme] .english-page :is(.english-answer.is-correct, .english-reading-result,
+    .english-mistake[data-reviewed="true"], .english-word-card.is-flipped) {
+  background: var(--en-mint);
+  border-color: var(--en-mint-edge);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .english-page .english-answer.is-wrong {
+  background: var(--en-rose);
+  border-color: var(--en-rose-edge);
+}
+html[data-theme] .english-page :is(.english-answer.is-correct, .english-correct-answer, .english-reading-result strong) {
+  color: var(--cos-teal);
+}
+html[data-theme] .english-page :is(.english-answer.is-wrong, .english-your-answer) { color: var(--cos-danger); }
+html[data-theme] .english-page .english-answer:is(.is-correct, .is-wrong) .english-answer-letter {
+  background: var(--cos-input);
+  border-color: currentColor;
+  color: inherit;
+}
+html[data-theme] .english-page .english-reading-result p { color: var(--cos-copy); }
+html[data-theme] .english-page .english-progress-ring {
+  background: conic-gradient(var(--cos-accent) var(--progress), var(--cos-tint) 0);
+}
+html[data-theme] .english-page .english-progress-ring > div { background: var(--cos-panel); }
+html[data-theme] .english-page .english-week .english-chart-day.is-today { color: var(--cos-teal); }
+html[data-theme] .english-page .english-chart-track { background: var(--cos-soft); }
+html[data-theme] .english-page .english-chart-track > div { background: var(--en-mint-edge); }
+html[data-theme] .english-page .english-chart-day.is-today .english-chart-track > div { background: var(--cos-teal); }
+
+/* 练习列自身是布局容器，内部已经有阅读卡和答题卡。 */
+html[data-theme] .english-page.english-card-workspace :is(.english-exercise, .english-vocabulary,
+    .english-records, .english-materials) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+html[data-theme] :is(.english-home, .mini-course) {
+  color: var(--cos-ink);
+  background: var(--cos-wash), var(--cos-glass);
+  border-color: var(--cos-line);
+}
+html[data-theme] .english-home h2 { color: var(--cos-ink); }
+html[data-theme] .english-home p { color: var(--cos-copy); }
+html[data-theme] :is(.english-home-links button, .english-label .pill) {
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  color: var(--cos-accent);
+}
+html[data-theme] :is(.english-label, .english-home > .text-btn, .mini-course > svg, .add-course) {
+  border-color: var(--cos-line);
+  color: var(--cos-accent);
+}

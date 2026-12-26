@@ -1,0 +1,467 @@
+/* 搭建台与空间共用星穹的层次。颜色从真实的模块、方块和空间配置中取得。 */
+html[data-theme] .wb-builder {
+  --wb-purple: var(--cos-accent);
+  --wb-ink: var(--cos-ink);
+  --wb-muted: var(--cos-muted);
+  --wb-white: var(--cos-raised);
+  --wb-paper: var(--cos-panel);
+  --wb-teal: #076762;
+  --wb-edge: color-mix(in srgb, var(--cos-accent) 45%, var(--cos-line));
+}
+html[data-theme="dark"] .wb-builder { --wb-teal: #85e4d8; }
+html[data-theme] .wb-placement {
+  --place-line: var(--cos-line);
+}
+html[data-theme] .wb-builder :is(.wb-scope-switcher, .wb-placement-workspace,
+  .wb-navigation, .wb-custom-list, .wb-composition) {
+  border-color: var(--cos-line);
+  background: var(--cos-glass);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .wb-builder .wb-scope-switcher,
+html[data-theme] .wb-navigation > summary {
+  background: linear-gradient(105deg, var(--cos-tint), transparent 74%), var(--cos-glass);
+}
+html[data-theme] .wb-builder :is(.wb-scope-switcher label, .wb-scope-switcher p, .wb-palette header p,
+  .wb-palette-copy small, .wb-palette-empty, .wb-placement-inspector > span, .wb-placement-footer,
+  .wb-nav-summary-copy > span, .wb-nav-summary-count, .wb-nav-editor-head > p, .wb-nav-group-heading p,
+  .wb-nav-row-name small, .wb-nav-empty, .wb-nav-grip, .wb-nav-row-moves button, .wb-nav-preview-heading small,
+  .wb-nav-preview details summary, .wb-nav-preview-note, .wb-nav-preview-empty, .wb-nav-footnote,
+  .wb-custom-list p, .wb-custom-list small, .wb-advanced > summary > span, .wb-always, .wb-add-button:disabled) {
+  color: var(--cos-muted);
+}
+html[data-theme] .wb-builder :is(.wb-placement-toolbar, .wb-placement-footer, .wb-nav-preview-heading,
+  .wb-nav-preview details, .wb-nav-preview-note, .wb-nav-empty, .wb-advanced, .wb-material, .wb-slot-controls,
+  .wb-personal-spaces, .wb-new-space),
+html[data-theme] .wb-slot::before,
+html[data-theme] .wb-template-review dl > div { border-color: var(--cos-line); }
+html[data-theme] :is(.wb-order-button:not(:disabled), .wb-hide-button):hover {
+  color: var(--cos-accent);
+  background: var(--cos-tint);
+}
+html[data-theme] .wb-builder :is(.wb-scope-switcher select, .wb-palette-search input, .wb-nav-row select),
+html[data-theme] .cb-edit-row input:not([type="checkbox"]) {
+  background-color: var(--cos-input);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+}
+html[data-theme] .wb-builder :is(.wb-palette-item, .wb-nav-row, .wb-nav-preview, .wb-custom-list li,
+  .space-block-controls > span, .wb-slot-body, .wb-template) {
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .wb-builder :is(.wb-placement-count, .wb-nav-group h3 > span,
+  .wb-nav-preview > ul > li:first-child, .wb-count, .wb-slot-index),
+html[data-theme] .wb-template-review dd > span:not(.wb-no-change) {
+  color: var(--cos-accent);
+  border-color: var(--cos-line);
+  background: var(--cos-tint);
+}
+html[data-theme] .wb-builder :is(.wb-nav-summary-icon, .wb-palette-create, .wb-placement-toolbar button,
+  .wb-placement-inspector button) {
+  color: var(--cos-ink);
+  border-color: var(--cos-line);
+  background: var(--cos-raised);
+}
+html[data-theme] .wb-builder :is(.wb-palette-ai, .wb-placement-toolbar .wb-placement-ai,
+  .wb-palette-create, .wb-nav-summary-icon, .wb-blank-hint) {
+  color: var(--cos-accent);
+  background: var(--cos-tint);
+  border-color: var(--wb-edge);
+}
+html[data-theme] .wb-builder :is(.wb-slot-controls button, .wb-icon-button, .wb-new-space,
+  .wb-palette-create, .wb-palette-ai, .wb-palette-item:where(:not([aria-pressed="true"])), .wb-template, .wb-nav-grip, .wb-nav-reset,
+  .wb-nav-row-moves button, .wb-placement-toolbar button, .wb-placement-inspector button):hover:not(:disabled) {
+  background: var(--cos-tint);
+  border-color: var(--wb-edge);
+  color: var(--cos-accent);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .wb-builder :focus-visible { outline-color: var(--cos-focus); }
+html[data-theme] .wb-builder :is(.wb-palette-search input, .wb-scope-switcher select, .wb-nav-row select):focus-visible {
+  border-color: var(--cos-focus);
+  box-shadow: 0 0 0 3px var(--cos-tint);
+}
+
+/* 方块库和放置区。画布网点的尺寸与偏移由 placement.js 根据实时视野更新。 */
+html[data-theme] .wb-builder :is(.wb-palette, .wb-palette-tabs, .wb-placement-inspector, .wb-nav-group),
+html[data-theme] .wb-builder .wb-nav-row select:disabled {
+  border-color: var(--cos-line);
+  background: var(--cos-soft);
+}
+html[data-theme] .wb-builder .wb-nav-row select:disabled { color: var(--cos-muted); }
+html[data-theme] .wb-palette-tabs button { color: var(--cos-muted); }
+html[data-theme] .wb-palette-tabs button[aria-pressed="true"] {
+  color: var(--cos-accent);
+  background: var(--cos-raised);
+  box-shadow: inset 0 0 0 1px var(--cos-line);
+}
+html[data-theme] .wb-palette-item.is-placed .wb-palette-copy small,
+html[data-theme] .wb-nav-status,
+html[data-theme] .wb-add-button { color: var(--wb-teal); }
+html[data-theme] .wb-builder .wb-palette-item[aria-pressed="true"],
+html[data-theme] .wb-placement-hint,
+html[data-theme] .wb-add-button:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--wb-teal) 33%, var(--cos-line));
+  background: color-mix(in srgb, var(--wb-teal) 9%, var(--cos-raised));
+  color: var(--wb-teal);
+}
+html[data-theme] .wb-builder .wb-palette-item[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--wb-teal);
+}
+html[data-theme] .wb-builder .wb-palette-copy strong { font-size: 13px; }
+html[data-theme] .wb-builder .wb-palette-copy small { font-size: 11px; }
+html[data-theme] .wb-builder :is(.wb-palette-item, .wb-nav-row):focus-within {
+  border-color: var(--wb-edge);
+}
+html[data-theme] .wb-builder .wb-placement-toolbar .wb-placement-ai {
+  color: var(--cos-accent);
+  border-color: var(--wb-edge);
+  background: linear-gradient(128deg, var(--cos-tint), #70ddec27), var(--cos-glass);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .wb-placement-board { background: var(--cos-glass); }
+html[data-theme] .wb-placement-stage {
+  background-color: var(--cos-soft);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--cos-accent) 31%, transparent) 1px, transparent 1.3px);
+}
+html[data-theme] .wb-placement-stage.is-placing {
+  background-color: color-mix(in srgb, var(--wb-teal) 6%, var(--cos-soft));
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--wb-teal) 45%, transparent) 1px, transparent 1.3px);
+}
+/* 底光在舞台内单独绘制，网点的尺寸和偏移继续跟随实际平移、缩放。 */
+html[data-theme] .wb-placement-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 3% 0%, var(--cos-tint), transparent 58%),
+              radial-gradient(ellipse at 97% 100%, #70ddec1a, transparent 56%);
+}
+html[data-theme] .wb-stage-empty {
+  color: var(--cos-muted);
+  border-color: var(--wb-edge);
+  background: var(--cos-panel);
+  box-shadow: var(--cos-shadow);
+  text-wrap: balance;
+}
+html[data-theme] .wb-stage-empty::before {
+  content: "";
+  display: block;
+  margin: 0 auto 18px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  transform: scaleY(.6) rotate(45deg);
+  background: linear-gradient(140deg, #b8b1ff, #8761e7 75%);
+  box-shadow: inset 2px 2px #ffffff8c, 4px 4px 0 #5144a4, 9px 9px 0 #70ddec, 12px 12px 0 #247d9b;
+}
+html[data-theme] .wb-placement-ghost {
+  border-color: var(--wb-teal);
+  background: color-mix(in srgb, var(--block-color) 14%, var(--cos-panel));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--wb-teal) 10%, transparent);
+  color: var(--cos-ink);
+}
+html[data-theme] .wb-nav-glyph { --glyph-hue: var(--wb-nav-color); }
+html[data-theme] .wb-module-glyph { --glyph-hue: var(--wb-module-color); }
+html[data-theme] .wb-block-icon { --glyph-hue: var(--block-color); }
+html[data-theme] .wb-builder :is(.wb-nav-glyph, .wb-module-glyph, .wb-block-icon) {
+  background: linear-gradient(140deg, #ffffff25, transparent 60%),
+              color-mix(in srgb, var(--glyph-hue) 24%, var(--cos-panel));
+  border-color: color-mix(in srgb, var(--glyph-hue) 28%, var(--cos-line));
+  color: color-mix(in srgb, var(--glyph-hue) 12%, var(--cos-ink));
+  box-shadow: inset 0 1px var(--cos-glint), 0 2px 5px #1719340b;
+}
+html[data-theme] .wb-palette-item .wb-block-mini i { background: var(--cos-muted); }
+html[data-theme] .wb-placed-block {
+  --block-edge: color-mix(in srgb, var(--block-color) 58%, var(--cos-line));
+  --block-base: color-mix(in srgb, var(--block-color) 45%, var(--cos-muted));
+  --block-ink: var(--cos-ink);
+  background: linear-gradient(145deg, var(--cos-glint), transparent 48%),
+    color-mix(in srgb, var(--block-color) 36%, var(--cos-panel));
+  box-shadow: inset 0 1px var(--cos-glint), 0 3px var(--block-base), 0 8px 16px -6px #15133229;
+}
+html[data-theme="dark"] .wb-placed-block {
+  --block-base: color-mix(in srgb, var(--block-color) 33%, var(--cos-panel));
+  background: linear-gradient(145deg, var(--cos-glint), transparent 48%),
+    color-mix(in srgb, var(--block-color) 17%, var(--cos-panel));
+}
+html[data-theme] .wb-builder .wb-placed-block:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--block-color);
+  box-shadow: inset 0 1px 0 var(--cos-glint), 0 3px var(--block-base),
+    0 6px 18px -5px color-mix(in srgb, var(--block-color) 40%, transparent);
+}
+html[data-theme] .wb-builder .wb-placed-block[aria-pressed="true"] {
+  border-color: var(--wb-teal);
+  box-shadow: inset 0 0 0 1px var(--wb-teal), 0 3px var(--block-base),
+    0 0 0 4px color-mix(in srgb, var(--wb-teal) 14%, transparent);
+}
+html[data-theme] .wb-builder .wb-placed-block:focus-visible {
+  outline: 2px dashed var(--cos-ink);
+  outline-offset: -5px;
+}
+html[data-theme] .wb-placed-block > small { color: color-mix(in srgb, var(--cos-ink) 78%, var(--cos-muted)); }
+html[data-theme] .wb-placed-block > .wb-block-badge {
+  background-color: var(--cos-soft);
+  color: var(--cos-ink);
+}
+@container (max-width: 75px) {
+  html[data-theme] .wb-builder .wb-placed-block > .wb-block-badge {
+    background: radial-gradient(circle, var(--cos-muted) 1px, transparent 1.5px) 0 0 / 5px 5px;
+  }
+}
+
+/* 导航调整与模板预览，包括拖放插入标记和无变更状态。 */
+html[data-theme] .wb-navigation :is(.wb-nav-summary-toggle, .wb-nav-reset, .wb-nav-preview-heading > span) {
+  color: var(--cos-accent);
+}
+html[data-theme] .wb-nav-preview li { color: var(--cos-ink); }
+html[data-theme] .wb-navigation .wb-nav-group.is-drop-empty {
+  background: var(--cos-tint);
+  border-color: var(--cos-accent);
+}
+html[data-theme] .wb-nav-row.is-drop-before::before,
+html[data-theme] .wb-nav-row.is-drop-after::after {
+  background: var(--cos-accent);
+  box-shadow: 0 0 0 2px var(--cos-tint);
+}
+html[data-theme] .wb-template-review > p,
+html[data-theme] .wb-template-review dd > .wb-no-change { color: var(--cos-muted); }
+html[data-theme] .wb-template-review > .wb-review-preserve {
+  color: var(--cos-ink);
+  border-color: var(--cos-accent);
+  background: var(--cos-tint);
+}
+
+/* 空间页。保留用户图标和原始色，标题、标签文字不直接使用任意主题色。 */
+html[data-theme] .sp-page {
+  --sp-soft: color-mix(in srgb, var(--sp-color) 9%, var(--cos-glass));
+  --sp-line: color-mix(in srgb, var(--sp-color) 26%, var(--cos-line));
+  --sp-text: color-mix(in srgb, var(--sp-color) 18%, var(--cos-ink));
+  color: var(--cos-ink);
+}
+html[data-theme] .sp-page .sp-hero {
+  border-color: var(--sp-line);
+  background:
+    radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--sp-color) 16%, transparent), transparent 44%),
+    linear-gradient(110deg, var(--sp-soft), var(--cos-glass) 66%);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .sp-page .sp-hero::after {
+  width: 180px;
+  height: 70px;
+  top: -8px;
+  right: -46px;
+  transform: rotate(-23deg);
+  border: 1px solid color-mix(in srgb, var(--sp-color) 23%, transparent);
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--sp-color) 5%, transparent);
+}
+/* 在宽屏留出的标题栏空隙里，用空间自己的主题色生成一颗带环行星。 */
+@media (min-width: 1100px) {
+  html[data-theme] .sp-page .sp-hero-copy { padding-inline-end: 158px; }
+  html[data-theme] .sp-page .sp-hero::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    width: 70px;
+    height: 70px;
+    top: 30px;
+    right: 65px;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse at 34% 14%, #f9f8ffb8, transparent 32%),
+      linear-gradient(163deg, transparent 27%, #f9f8ff33 35%, transparent 39% 52%, #1719342c 57%, #ffffff1c 60%, transparent 72%),
+      radial-gradient(circle at 36% 26%, var(--sp-color), color-mix(in srgb, var(--sp-color) 70%, #8761e7) 48%, #282551 87%);
+    box-shadow: inset 2px 3px 4px #ffffff59, inset -3px -2px 5px #70ddec99,
+      0 9px 27px -7px color-mix(in srgb, var(--sp-color) 50%, transparent);
+  }
+  html[data-theme] .sp-page .sp-hero::after {
+    box-sizing: border-box;
+    width: 152px;
+    height: 45px;
+    right: 24px;
+    top: 42.5px;
+    border: 2px solid color-mix(in srgb, var(--sp-color) 50%, var(--cos-accent));
+    border-bottom-color: color-mix(in srgb, var(--sp-color) 42%, #70ddec);
+    background: radial-gradient(circle at 83% 76%, #fff3c8 1px, #ffca7a 3px, #d08a51 4px, transparent 4.6px);
+    mask-image: radial-gradient(circle, transparent 34px, black 35px), linear-gradient(transparent 50%, black 50%);
+    transform: rotate(-17deg);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-color) 18%, transparent);
+  }
+}
+html[data-theme] .sp-page .sp-hero-icon {
+  background: linear-gradient(145deg, #fff2, transparent 45%), var(--sp-color);
+  color: var(--sp-on-color);
+  box-shadow: inset 0 1px 0 #fff6, 0 6px 24px -7px color-mix(in srgb, var(--sp-color) 48%, transparent);
+}
+html[data-theme] .sp-page .sp-hero-bottom,
+html[data-theme] .sp-page .sp-reader-meta { font-variant-numeric: tabular-nums; }
+html[data-theme] .sp-page .sp-hero p { color: var(--cos-copy); text-wrap: pretty; }
+html[data-theme] .sp-page :is(.sp-back, .sp-hero h1, .sp-hero-bottom > button,
+  .sp-reader-head h2, .sp-preview),
+html[data-theme] :is(.sp-empty h3, .sp-prose, .sp-prose h3, .sp-template-options strong) {
+  color: var(--cos-ink);
+}
+html[data-theme] .sp-page :is(.sp-back-row, .sp-hero-bottom, .sp-section-tools > p, .sp-reader-meta),
+html[data-theme] :is(.sp-empty, .sp-empty p, .sp-history summary small, .sp-form-intro small,
+  .sp-form-fieldset legend, .sp-template-options small, .sp-color-field span, .sp-form-tip, .sp-check-label) {
+  color: var(--cos-muted);
+  border-color: var(--cos-line);
+}
+html[data-theme] .sp-page :is(.sp-hero-kicker, .sp-reader .sp-panel-kicker) { color: var(--sp-text); }
+html[data-theme] .sp-page :is(.sp-hero-actions .btn, .sp-reader-actions .btn,
+  .sp-reader-actions .icon-btn, .sp-reader-back) {
+  background: var(--cos-raised);
+  color: var(--cos-ink);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .sp-page .sp-card-actions .btn {
+  color: var(--cos-ink);
+  background: var(--cv-inset, var(--cos-raised));
+  border-color: var(--cv-edge, var(--cos-line));
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .sp-page :is(.sp-hero-actions .btn:not(.sp-primary), .sp-reader-actions .btn,
+  .sp-reader-actions .icon-btn, .sp-card-actions .btn, .sp-reader-back):hover {
+  background: var(--cos-tint);
+  border-color: var(--cos-accent);
+  color: var(--cos-accent);
+}
+html[data-theme] .sp-page .btn.sp-primary {
+  background: var(--cos-primary);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: inset 0 1px #ffffff42, 0 4px 15px -5px color-mix(in srgb, var(--sp-color) 42%, transparent);
+}
+html[data-theme] .sp-page .btn.sp-primary:hover {
+  box-shadow: inset 0 1px #ffffff5c, 0 5px 18px -3px color-mix(in srgb, var(--cos-accent) 40%, transparent);
+}
+html[data-theme] .sp-page :is(.sp-back:hover, .sp-hero-bottom > button:hover) { color: var(--cos-accent); }
+html[data-theme] .sp-page .sp-tabs button {
+  background: var(--cos-glass);
+  border-color: var(--cos-line);
+  color: var(--cos-muted);
+}
+html[data-theme] .sp-tabs button[data-tab="files"] { --tab-color: #46dbcf; }
+html[data-theme] .sp-tabs button[data-tab="tasks"] { --tab-color: #b4db61; }
+html[data-theme] .sp-page .sp-tabs button:hover {
+  color: var(--cos-ink);
+  background: var(--sp-soft);
+}
+html[data-theme] .sp-page .sp-tabs button.active {
+  --tab-edge: color-mix(in srgb, var(--tab-color) 57%, var(--cos-accent));
+  color: var(--cos-ink);
+  border-color: color-mix(in srgb, var(--tab-edge) 52%, var(--cos-line));
+  border-bottom-color: var(--tab-edge);
+  background: linear-gradient(155deg, var(--cos-glint), transparent 70%),
+    color-mix(in srgb, var(--tab-color) 17%, var(--cos-raised));
+  box-shadow: 0 5px 14px -8px var(--tab-edge);
+}
+html[data-theme] .sp-page .sp-tabs button.active svg { color: color-mix(in srgb, var(--tab-edge) 48%, var(--cos-ink)); }
+html[data-theme] .sp-page .sp-empty > svg,
+html[data-theme] .sp-page .sp-prose li::marker { color: var(--cos-accent); }
+html[data-theme] .sp-page .sp-collection :is(.sp-board-summary, .sp-file-mark) { color: inherit; }
+html[data-theme] .sp-collection :is(.sp-card-meta, .sp-overview-preview) { color: var(--cv-sub, var(--cos-muted)); }
+html[data-theme] .sp-overview-preview li { border-color: var(--cv-accent, var(--cos-accent)); }
+html[data-theme] .sp-page .sp-drop-overlay {
+  border-color: var(--sp-text);
+  background: color-mix(in srgb, var(--sp-color) 7%, var(--cos-panel));
+  color: var(--sp-text);
+}
+html[data-theme] .sp-page :is(.sp-archived-banner, .file-text-warnings) {
+  border-color: color-mix(in srgb, #d59844 50%, var(--cos-line));
+  background: color-mix(in srgb, #d59844 12%, var(--cos-raised));
+  color: var(--cos-ink);
+}
+
+/* 笔记与资料阅读、历史修订，以及空间设置弹窗。 */
+html[data-theme] .sp-page .sp-reader {
+  background: var(--cos-panel);
+  border-color: var(--sp-line);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .sp-page .sp-reader-head {
+  background: linear-gradient(120deg, var(--cos-tint), var(--sp-soft));
+  border-color: var(--sp-line);
+}
+html[data-theme] .sp-page .sp-file-reader .sp-reader-head {
+  background: linear-gradient(120deg, #22c7b81c, var(--sp-soft));
+}
+html[data-theme] .sp-reader .sp-prose {
+  max-width: 82ch;
+  font-size: clamp(14px, 1.15vw, 16px);
+  line-height: 1.9;
+  color: var(--cos-copy);
+}
+html[data-theme] .sp-reader .sp-prose h3 {
+  letter-spacing: .015em;
+  padding-inline-start: .65em;
+  border-inline-start: 3px solid color-mix(in srgb, var(--sp-color) 45%, var(--cos-accent));
+}
+html[data-theme] .sp-reader .sp-prose p { text-wrap: pretty; }
+html[data-theme] :is(.sp-history details, .sp-page .file-text-panel, .sp-template-options > label > span,
+  .sp-form-intro > span, .sp-color-field, .sp-history summary) {
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+}
+html[data-theme] :is(.sp-prose pre, .sp-text-preview, .sp-page .file-text-result pre, .sp-source) {
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+}
+html[data-theme] .sp-form-intro {
+  background: linear-gradient(120deg, var(--cos-tint), #25cbbb10), var(--cos-glass);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+}
+html[data-theme] .sp-template-options svg,
+html[data-theme] .sp-form-intro > span { color: var(--cos-accent); }
+html[data-theme] .sp-template-options input:checked + span {
+  background: var(--cos-tint);
+  border-color: var(--cos-accent);
+  box-shadow: inset 0 0 0 1px var(--cos-accent);
+}
+html[data-theme] .sp-template-options input:focus-visible + span { outline-color: var(--cos-focus); }
+html[data-theme] .fitness-enable-setting {
+  background: color-mix(in srgb, #20b493 10%, var(--cos-raised));
+  border-color: color-mix(in srgb, #20b493 37%, var(--cos-line));
+  color: var(--cos-ink);
+}
+html[data-theme] .fitness-enable-setting small { color: var(--cos-muted); }
+
+/* 自定义方块，含编辑器、表格和小程序宿主。 */
+html[data-theme] .cb-page .panel.cb-content {
+  background: linear-gradient(170deg, color-mix(in srgb, var(--cb-color) 8%, transparent), transparent 48%), var(--cos-glass);
+  border-top-color: color-mix(in srgb, var(--cb-color) 70%, var(--cos-accent));
+  color: var(--cos-ink);
+}
+html[data-theme] :is(.cb-type, .cb-countdown > strong, .cb-links > a > span, .cb-api-help summary,
+  .cb-saved-code summary) { color: var(--cos-accent); }
+html[data-theme] :is(.cb-check-item, .cb-links > a, .miniapp-runtime-toolbar > button) {
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+}
+html[data-theme] :is(.cb-check-item:hover, .cb-links > a:hover, .miniapp-runtime-toolbar > button:hover,
+  .cb-archive-note, .cb-runtime-note, .cb-table-scroll th) {
+  background: var(--cos-tint);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+}
+html[data-theme] :is(.cb-runtime-status, .miniapp-runtime-toolbar, .cb-check-item.is-done span,
+  .cb-links small, .cb-run-toolbar > span) { color: var(--cos-muted); }
+html[data-theme] :is(.cb-table-scroll td, .cb-api-help, .cb-saved-code) { border-color: var(--cos-line); }
+html[data-theme] :is(.cb-saved-code, .cb-api-help) pre {
+  background: var(--cos-soft);
+  color: var(--cos-ink);
+}
+html[data-theme] .cb-progress progress { accent-color: var(--cos-accent); }
+html[data-theme] .cb-row-remove { color: #a7375e; }
+html[data-theme="dark"] .cb-row-remove { color: #ff9ab9; }
+html[data-theme] .cb-row-remove:hover { background: #ef47791c; }

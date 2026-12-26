@@ -1,0 +1,344 @@
+/* 对话、审核单和画布内的共用输入区。布局与软键盘避让仍由 ai-chat.css 负责。 */
+html[data-theme] :is(.ai-page, .ai-composer-host) {
+  --ai-purple: var(--cos-accent);
+  --ai-cyan: #07665e;
+  --ai-warning: #954014;
+  --ai-edge: color-mix(in srgb, var(--cos-accent) 27%, var(--cos-line));
+  --ai-mint: color-mix(in srgb, var(--ai-cyan) 8%, var(--cos-raised));
+  --ai-mint-line: color-mix(in srgb, var(--ai-cyan) 35%, var(--cos-line));
+  color: var(--cos-ink);
+}
+html[data-theme="dark"] :is(.ai-page, .ai-composer-host) {
+  --ai-cyan: #7ce7d9;
+  --ai-warning: #ffc28e;
+}
+
+/* 悬浮入口的新版小宇形象使用 companion 样式。 */
+html[data-theme] .assistant-fab:not(.companion-launcher),
+html[data-theme] #ai-drawer {
+  color: var(--cos-ink);
+  border-color: var(--cos-line);
+  background: var(--cos-panel);
+  box-shadow: var(--cos-shadow);
+  backdrop-filter: blur(20px) saturate(135%);
+}
+html[data-theme] .assistant-fab:not(.companion-launcher),
+html[data-theme] #ai-drawer :is(.assistant-emblem, .assistant-options svg) {
+  color: var(--cos-accent);
+}
+html[data-theme] #ai-drawer :is(.assistant-context, .assistant-emblem) {
+  background: var(--cos-tint);
+  border-color: var(--cos-line);
+}
+html[data-theme] #ai-drawer .drawer-body h3 { color: var(--cos-ink); }
+html[data-theme] #ai-drawer :is(small, p, .assistant-context > span) { color: var(--cos-muted); }
+
+/* 历史与主对话窗 */
+html[data-theme] .ai-chat-page :is(.ai-chat-main, .ai-chat-history) {
+  background: radial-gradient(ellipse 75% 240px at 45% -8%, var(--cos-tint), transparent), var(--cos-glass);
+  border-color: var(--cos-line);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .ai-chat-history-item {
+  background: transparent;
+  color: var(--cos-ink);
+}
+html[data-theme] .ai-chat-history-item:hover { background: var(--cos-soft); }
+html[data-theme] .ai-chat-history-item.selected {
+  background: linear-gradient(108deg, var(--cos-tint), transparent 90%), var(--cos-raised);
+  border-color: var(--ai-edge);
+  box-shadow: inset 3px 0 var(--cos-accent), inset 0 1px var(--cos-glint);
+}
+html[data-theme] .ai-chat-history-item.selected strong { color: var(--cos-accent); }
+html[data-theme] .ai-chat-history-item span { font-size: 11px; font-variant-numeric: tabular-nums; }
+html[data-theme] :is(.ai-chat-heading p, .ai-chat-history h2, .ai-chat-history-item span,
+    .ai-chat-thread-heading span, .ai-chat-welcome p, .ai-chat-stages span,
+    .ai-chat-past-proposal, .ai-chat-receipt p) {
+  color: var(--cos-muted);
+}
+html[data-theme] :is(.ai-chat-heading h1 > span, .ai-chat-history-toggle [data-chat-count],
+    .ai-chat-welcome > span, .ai-chat-stages [aria-current], .ai-chat-main [data-chat-state],
+    .ai-chat-files, .ai-chat-files button, .ai-chat-past-proposal summary) {
+  color: var(--cos-accent);
+}
+html[data-theme] .ai-chat-history-tools > .btn.primary,
+html[data-theme] .ai-chat-stages [aria-current="step"] b,
+html[data-theme] .ai-composer .ai-send.btn {
+  color: white;
+  border-color: transparent;
+  background: var(--cos-primary);
+  box-shadow: inset 0 1px var(--cos-glint), 0 4px 14px #7047dd30;
+}
+html[data-theme] .ai-chat-stages,
+html[data-theme] .ai-chat-stages b { border-color: var(--cos-line); }
+html[data-theme] .ai-chat-stages b { border-radius: 50%; font-variant-numeric: tabular-nums; }
+html[data-theme] .ai-chat-stages [aria-current="step"] b {
+  box-shadow: inset 0 1px #fff5, 0 0 0 3px var(--cos-tint);
+}
+@media (min-width: 1000px) {
+  html[data-theme] .ai-chat-stages { gap: 36px; }
+  html[data-theme] .ai-chat-stages span { position: relative; font-size: 12px; }
+  html[data-theme] .ai-chat-stages span + span::before {
+    content: "";
+    position: absolute;
+    left: -27px;
+    width: 18px;
+    height: 1px;
+    background: var(--cos-line);
+  }
+  html[data-theme] .ai-chat-stages .complete + span::before {
+    background: linear-gradient(90deg, var(--ai-cyan), var(--ai-edge));
+  }
+}
+html[data-theme] .ai-chat-stages .complete { color: var(--ai-cyan); }
+html[data-theme] .ai-chat-stages .complete b {
+  border-color: var(--ai-mint-line);
+  background: var(--ai-mint);
+}
+/* 小宇的图标本身是星核，环的后半圈在球体边缘隐去。 */
+html[data-theme] .ai-chat-page .ai-chat-welcome > span {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #f9f8ff;
+  background:
+    radial-gradient(circle at 35% 4%, #ceefff, transparent 32%),
+    radial-gradient(ellipse at 100% 78%, #70ddec, transparent 34%),
+    radial-gradient(circle at 40% 35%, #9872fa, #6650cf 53%, #332973 89%);
+  box-shadow: inset 0 1px 2px #fff9, inset 0 -3px 6px #29206055, 0 6px 22px var(--cos-halo);
+}
+html[data-theme] .ai-chat-welcome > span::before,
+html[data-theme] .ai-chat-welcome > span::after {
+  content: "";
+  position: absolute;
+  inset: 8px -20px;
+  pointer-events: none;
+  border: 1.5px solid color-mix(in srgb, var(--cos-accent) 70%, #70ddec);
+  border-radius: 50%;
+  transform: rotate(-18deg);
+}
+html[data-theme] .ai-chat-welcome > span::before {
+  mask-image: radial-gradient(circle, transparent 25px, black 26px);
+}
+html[data-theme] .ai-chat-welcome > span::after {
+  clip-path: inset(50% 0 0);
+  border-color: #70ddec;
+  background: radial-gradient(circle at 83% 75%, #fff8de 0.7px, #ffca7a 1.8px, #d78334 3px, transparent 3.7px);
+}
+html[data-theme] .ai-chat-welcome h2 { text-wrap: balance; letter-spacing: .015em; }
+html[data-theme] .ai-chat-welcome p { text-wrap: pretty; color: var(--cos-copy); }
+/* 四个入口在可用空间充足时成对排列。收窄时按对话窗实际宽度换行。 */
+html[data-theme] .ai-chat-welcome .companion-ideas {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  max-width: 32rem;
+  margin: 18px auto 4px;
+  gap: 9px;
+}
+html[data-theme] .ai-chat-welcome [data-starter] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 14px;
+  font-weight: 550;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+}
+html[data-theme] .ai-chat-welcome [data-starter]::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--cos-accent);
+  --stroke: linear-gradient(currentColor, currentColor);
+  background: var(--stroke) 0 0 / 7px 7px, var(--stroke) 100% 0 / 7px 7px,
+    var(--stroke) 0 100% / 7px 7px, var(--stroke) 100% 100% / 7px 7px;
+  background-repeat: no-repeat;
+  border-radius: 3px;
+}
+html[data-theme] .ai-chat-welcome [data-starter="arrange"]::before {
+  color: var(--ai-cyan);
+  background-size: 6px 16px, 8px 7px, 0 0, 8px 7px;
+}
+html[data-theme] .ai-chat-welcome [data-starter="organize"]::before {
+  color: var(--ai-cyan);
+  background-size: 16px 3px, 0 0, 10px 3px, 16px 3px;
+  background-position: left top, left top, left bottom, left center;
+}
+html[data-theme] .ai-chat-welcome [data-starter="create"]::before {
+  background-size: 16px 3px, 3px 16px, 0 0, 0 0;
+  background-position: center;
+}
+html[data-theme] .ai-chat-welcome [data-starter]:is(:hover, :focus-visible) {
+  color: var(--cos-accent);
+  border-color: var(--ai-edge);
+  background: var(--cos-wash), var(--cos-raised);
+  box-shadow: inset 0 1px var(--cos-glint), 0 5px 16px -10px var(--cos-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme] .ai-chat-welcome > span::before,
+  html[data-theme] .ai-chat-welcome > span::after {
+    transition: transform .55s cubic-bezier(.2,.74,.2,1);
+  }
+  html[data-theme] .ai-chat-welcome:has([data-starter]:is(:hover, :focus-visible)) > span::before,
+  html[data-theme] .ai-chat-welcome:has([data-starter]:is(:hover, :focus-visible)) > span::after {
+    transform: rotate(-7deg);
+  }
+}
+html[data-theme] .ai-chat-message {
+  color: var(--cos-ink);
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .ai-chat-message.user {
+  border-color: var(--ai-edge);
+  background: linear-gradient(115deg, var(--cos-tint), transparent), var(--cos-panel);
+}
+html[data-theme] .ai-chat-message > span {
+  font-size: 12px;
+  color: var(--ai-cyan);
+}
+html[data-theme] .ai-chat-message > div { max-width: 68ch; line-height: 1.8; }
+html[data-theme] .ai-chat-thread-heading h2 { text-wrap: pretty; }
+html[data-theme] .ai-chat-message.user > span { color: var(--cos-accent); }
+html[data-theme] .ai-chat-page :is([data-chat-thread], button, summary):focus-visible {
+  outline-color: var(--cos-focus);
+}
+
+@media (max-width: 760px) {
+  html[data-theme] .ai-chat-page .ai-chat-history {
+    background: transparent;
+    box-shadow: none;
+  }
+  html[data-theme] .ai-chat-page .ai-chat-history [data-chat-list] {
+    background: var(--cos-panel);
+    border-color: var(--ai-edge);
+    box-shadow: var(--cos-shadow);
+    backdrop-filter: blur(20px);
+  }
+}
+
+/* 审核单与历史方案。警示、支出保留暖色，入账与已完成步骤用青色。 */
+html[data-theme] :is(.ai-chat-proposal, .ai-chat-receipt) {
+  color: var(--cos-ink);
+  border-color: var(--ai-mint-line);
+  background: linear-gradient(155deg, var(--ai-mint), var(--cos-panel) 58%);
+  box-shadow: inset 0 1px var(--cos-glint);
+  overflow-wrap: anywhere;
+}
+html[data-theme] .ai-chat-proposal details { border-color: var(--ai-mint-line); }
+html[data-theme] .ai-chat-proposal header > strong { line-height: 1.45; }
+html[data-theme] .ai-chat-proposal summary:is(:hover, :focus-visible) { color: var(--ai-cyan); }
+html[data-theme] .ai-chat-action-heading b, html[data-theme] .ai-chat-ledger-amount strong {
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme] :is(.ai-chat-proposal header > span, .ai-chat-action-heading,
+    .ai-chat-action-heading b, .ai-chat-receipt > strong, .ai-chat-ledger-amount.income strong,
+    .ai-chat-field-changes .ai-chat-after small) {
+  color: var(--ai-cyan);
+}
+html[data-theme] .ai-chat-action-heading b { background: var(--ai-mint); }
+html[data-theme] :is(.ai-chat-proposal li small, .ai-chat-proposal footer > span,
+    .ai-chat-review-reason, .ai-chat-field-changes dt, .ai-chat-field-changes small,
+    .ai-chat-field-changes .ai-chat-change-arrow, .ai-chat-ledger-meta dt,
+    .ai-chat-ledger-summary span) {
+  color: var(--cos-muted);
+}
+html[data-theme] :is(.ai-chat-actions > li, .ai-chat-ledger-summary > div, .ai-chat-ledger-history > section) {
+  color: var(--cos-ink);
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+}
+html[data-theme] .ai-chat-field-changes dd > div {
+  color: var(--cos-ink);
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+}
+html[data-theme] .ai-chat-field-changes dd > .ai-chat-after {
+  background: var(--ai-mint);
+  border-color: var(--ai-mint-line);
+}
+html[data-theme] :is(.ai-chat-ledger-amount > span, .ai-chat-ledger-meta dd, .ai-chat-ledger-summary strong) {
+  color: var(--cos-ink);
+}
+html[data-theme] :is(.ai-chat-warning, .ai-chat-ledger-amount strong) {
+  color: var(--ai-warning);
+}
+
+/* 能力清单、模型配置 */
+html[data-theme] .ai-capability-list section {
+  color: var(--cos-ink);
+  background: var(--cos-tint);
+  border-color: var(--cos-line);
+}
+html[data-theme] .ai-capability-list.is-unavailable section {
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.ai-capabilities-intro, .ai-capability-list p, #cloud-model-configuration,
+    #cloud-model-form .muted) {
+  color: var(--cos-muted);
+}
+html[data-theme] .ai-capability-list section > span,
+html[data-theme] #cloud-model-badge {
+  color: var(--cos-accent);
+}
+
+/* 对话与自由画布共用输入区，避免给画布卡片再叠一层外框。 */
+html[data-theme] .ai-composer-host:not(.cv-ai-host) .ai-composer {
+  border-color: var(--ai-edge);
+  background: linear-gradient(135deg, var(--cos-tint), transparent 85%), var(--cos-panel);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .ai-chat-main .ai-composer:not(.is-dragging):focus-within {
+  border-color: var(--cos-focus);
+  box-shadow: 0 0 0 3px var(--cos-tint), inset 0 1px var(--cos-glint);
+}
+html[data-theme] .ai-composer-host :is(.ai-compose-intro h2, .ai-attachment-chip, .ai-destination) {
+  color: var(--cos-ink);
+}
+html[data-theme] .ai-composer-host :is(textarea, .ai-destination select) {
+  color: var(--cos-ink);
+  border-color: var(--cos-line);
+  background: var(--cos-input);
+  box-shadow: none;
+}
+html[data-theme] .ai-composer-host textarea::placeholder,
+html[data-theme] .ai-composer-host :is(.ai-compose-hint,
+    .ai-compose-note, .ai-attachment-chip small, .ai-match-hints, .ai-drop-target small) {
+  color: var(--cos-muted);
+}
+html[data-theme] .ai-composer-host :is(.ai-compose-card-label, .ai-attachment-chip button,
+    .ai-match-hints button, .ai-attach-button, .ai-local-status) {
+  color: var(--cos-accent);
+  border-color: var(--ai-edge);
+  background: var(--cos-raised);
+}
+html[data-theme] .ai-composer-host .ai-attachment-chip {
+  border-color: var(--ai-edge);
+  background: var(--cos-soft);
+}
+html[data-theme] .ai-composer-host :is(.ai-attach-button, .ai-attachment-chip button,
+    .ai-match-hints button):hover {
+  border-color: var(--cos-accent);
+  background: var(--cos-tint);
+}
+html[data-theme] .ai-composer-host .ai-send.btn:enabled:hover {
+  box-shadow: inset 0 1px var(--cos-glint), 0 4px 18px #7047dd54;
+}
+html[data-theme] .ai-composer-host .ai-compose-live { color: var(--ai-cyan); }
+html[data-theme] .ai-composer-host .ai-composer.is-dragging {
+  border-color: var(--ai-cyan);
+  outline-color: var(--ai-cyan);
+  box-shadow: 0 0 0 4px var(--ai-mint-line);
+}
+html[data-theme] .ai-composer-host .ai-composer :is(textarea, select, button):focus-visible {
+  outline: 2px solid var(--cos-focus);
+  outline-offset: 2px;
+}

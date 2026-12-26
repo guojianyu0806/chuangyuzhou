@@ -75,3 +75,7 @@ node tools/start.mjs
 | `evidence/`、`docs/`、`scripts/` | 来源、开发过程、测试和交付脚本 |
 
 [发布前开发入口原文](docs/archive/README-开发入口-发布前-v1.md)另存保留；其中旧状态和原根目录相对链接属于历史记录。旧正式成品没有覆盖。仓库没有新增开源许可证，第三方依赖的许可及来源应分别遵守；公开可访问不等于授予未声明的使用权利。
+
+## 2026 国赛 v5 源码分支
+
+国赛 v5 的最新源码位于本仓库的 `national-v5` 分支，运行和范围说明见 [docs/national-v5/README.md](docs/national-v5/README.md)。该分支保持本机隔离运行边界，不包含 API 密钥或私有运行数据。

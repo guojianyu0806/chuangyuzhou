@@ -1,0 +1,266 @@
+/* 主题目录和 AI 预演。三维画廊自身的材质、光照和动效由舞台管理。 */
+html[data-theme] .wt-page { max-width: 1376px; gap: 10px; }
+html[data-theme] .wt-header {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+html[data-theme] .wt-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(18px, 1.7vw, 23px);
+  color: var(--cos-ink);
+}
+html[data-theme] .wt-header h1 svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 13px;
+  background: var(--cos-primary);
+  color: white;
+  box-shadow: inset 0 1px 1px #fffa, 0 4px 14px var(--cos-halo);
+}
+html[data-theme] .wt-page :is(.wt-header,.wt-tools) .btn {
+  border-radius: 11px;
+  min-height: 38px;
+  font-size: 13px;
+}
+html[data-theme] .wt-tools { gap: 9px; }
+html[data-theme] [data-topics-count] { color: var(--cos-muted); font-variant-numeric: tabular-nums; }
+html[data-theme] .wt-page .wt3d-toggle {
+  border-color: var(--cos-edge);
+  color: var(--cos-accent);
+  background: linear-gradient(116deg, var(--cos-tint), #6acfe215), var(--cos-raised);
+}
+html[data-theme] :is(.wt-review, .wt-index, .wt-group, .wt3d-side) {
+  border-color: var(--cos-line);
+  border-radius: 16px;
+  background: var(--cos-glass);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .wt-index { background: var(--cos-panel); }
+html[data-theme] .wt-index-link { padding: 7px 9px; font-size: 13px; border-radius: 9px; }
+html[data-theme] .wt-index-heading { font-size: 12px; }
+html[data-theme] .wt-group summary { padding: 10px 14px; font-size: 14px; min-height: 44px; }
+html[data-theme] .wt-cards { gap: 10px; padding: 0 12px 12px; }
+html[data-theme] .wt-card-link { padding: 10px; gap: 10px; min-height: 62px; border-radius: 10px; }
+html[data-theme] .wt-card-label { display: flex; flex-direction: column; gap: 3px; }
+html[data-theme] .wt-card-label strong { font-size: 14px; line-height: 1.45; }
+html[data-theme] .wt-card-label small { font-size: 11px; }
+html[data-theme] .wt-select { padding-inline-end: 10px; }
+html[data-theme] .wt-card-move svg { stroke-width: 2.4; }
+@media (max-width: 680px) {
+  html[data-theme] .wt-cards { gap: 7px; padding: 0 7px 7px; }
+  html[data-theme] .wt-index-link { padding: 6px; font-size: 12px; }
+  html[data-theme] .wt-tools { gap: 6px; }
+}
+@media (max-width: 440px) {
+  html[data-theme] .wt-tools > span { margin-inline-end: auto; }
+  html[data-theme] .wt-page .wt-tools .btn { padding-inline: 8px; font-size: 12px; }
+}
+html[data-theme] :is(.wt-review, .wt3d-side) {
+  background: var(--cos-wash), var(--cos-glass);
+  border-color: var(--cos-edge);
+}
+html[data-theme] .wt-review-copy p { color: var(--cos-copy); line-height: 1.7; }
+html[data-theme] :is(.wt-review h2, .wt-status, .wt-card-move, .wt-index-heading) { color: var(--cos-accent); }
+html[data-theme] :is(.wt-status-error, .wt-move [role="alert"]) { color: var(--cos-danger); }
+html[data-theme] .wt-search {
+  min-height: 38px;
+  padding-inline: 12px;
+  font-size: 13px;
+  background: var(--cos-input);
+  color: var(--cos-muted);
+  border-color: var(--cos-line);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 3px #14133308;
+}
+html[data-theme] .wt-topic-input input:disabled { opacity: .76; }
+html[data-theme] .wt-index-track { background: var(--cos-soft); }
+html[data-theme] .wt-index-track::after, html[data-theme] .wt-group-dot { background: var(--cos-accent); }
+html[data-theme] .wt-index-link[aria-current="location"],
+html[data-theme] .wt-page .wt3d-toggle[aria-pressed="true"] {
+  background: var(--cos-tint);
+  color: var(--cos-accent);
+  border-color: var(--cos-edge);
+  box-shadow: inset 0 0 0 1px var(--cos-edge), inset 0 1px var(--cos-glint);
+}
+html[data-theme] .wt-card {
+  --wt-edge: color-mix(in srgb, var(--wt-card-color) 52%, var(--cos-accent));
+  color: var(--cos-ink);
+  background: color-mix(in srgb, var(--wt-card-color) 6%, var(--cos-raised));
+  border-color: color-mix(in srgb, var(--wt-card-color) 22%, var(--cos-line));
+  border-inline-start-color: var(--wt-edge);
+  border-radius: 12px;
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .wt-card-mark {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  border-radius: 11px;
+  box-shadow: inset 0 1px var(--cos-glint);
+  background: color-mix(in srgb, var(--wt-card-color) 20%, var(--cos-soft));
+  color: color-mix(in srgb, var(--wt-card-color) 26%, var(--cos-ink));
+}
+html[data-theme] .wt-card-mark svg { width: 18px; height: 18px; }
+html[data-theme] .wt-card-link:hover { background: var(--cos-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme] .wt-card:not(.wt-card-held) { transition: border-color 160ms, box-shadow 160ms; }
+  html[data-theme] .wt-card:is(:hover, :focus-within) { border-color: var(--wt-edge); box-shadow: var(--cos-shadow); }
+  html[data-theme] .wt3d-toggle svg { transition: transform 340ms cubic-bezier(.2,.78,.26,1); }
+  html[data-theme] .wt3d-toggle:hover svg { transform: rotate(-26deg); }
+}
+html[data-theme] .wt-card:has(input:checked) {
+  background: color-mix(in srgb, var(--wt-card-color) 13%, var(--cos-raised));
+  border-color: var(--wt-edge);
+  box-shadow: 0 0 0 1px var(--wt-edge), 0 3px 12px var(--cos-halo);
+}
+html[data-theme] .wt-drop-target { background: var(--cos-tint); }
+html[data-theme] .wt-drag-preview { background: var(--cos-panel); border-color: var(--cos-edge); box-shadow: var(--cos-shadow); }
+html[data-theme] :is(.wt3d-groups, .wt3d-card-list) { scrollbar-color: var(--cos-edge) transparent; }
+html[data-theme] .wt3d-empty {
+  color: var(--cos-muted);
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.wt3d-group, .wt3d-card) {
+  color: var(--cos-ink);
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .wt3d-group { border-radius: 11px; }
+html[data-theme] .wt3d-card {
+  border-inline-start-color: var(--wt3d-card-accent);
+  border-radius: 12px;
+  background: linear-gradient(112deg, color-mix(in srgb, var(--wt3d-card-accent) 7%, transparent), transparent 68%), var(--cos-raised);
+}
+html[data-theme] .wt3d-group:is([aria-pressed="true"], :hover:not(:disabled)),
+html[data-theme] .wt3d-card:hover:not(:disabled) {
+  --wt-pigment: var(--wt3d-topic, var(--wt3d-card-accent));
+  color: var(--cos-ink);
+  background: color-mix(in srgb, var(--wt-pigment) 15%, var(--cos-panel));
+  border-color: color-mix(in srgb, var(--wt-pigment) 66%, var(--cos-edge));
+  box-shadow: inset 0 1px var(--cos-glint), 0 3px 9px color-mix(in srgb, var(--wt-pigment) 17%, transparent);
+}
+html[data-theme] .wt3d-group[aria-pressed="true"] small { color: var(--cos-copy); }
+html[data-theme] .wt3d-card > small {
+  background: color-mix(in srgb, var(--wt3d-card-accent) 14%, var(--cos-soft));
+  color: var(--cos-copy);
+}
+
+/* 待办、收集箱和回顾 */
+html[data-theme] :is(.task-summary > div, .task-summary > div:last-child, .review-stat) {
+  border: 1px solid color-mix(in srgb, var(--tile) 32%, var(--cos-line));
+  background: linear-gradient(136deg, color-mix(in srgb, var(--tile) 14%, transparent), transparent), var(--cos-glass);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] :is(.task-summary small, .review-stat > span:last-child, .activity-row time, .capture-card footer,
+  .capture-tag, .task-row.is-done .task-text strong, .week-day span, .quick-bottom > span, .review-mark > span) {
+  color: var(--cos-muted);
+}
+html[data-theme] :is(.task-summary .summary-icon, .review-stat .summary-icon, .activity-icon, .task-check,
+  .task-category, .peek-icon, .capture-card .chip) {
+  background: var(--cos-soft); color: var(--cos-accent); border-color: var(--cos-edge);
+}
+html[data-theme] .task-check[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--cos-teal) 16%, var(--cos-panel)); color: var(--cos-teal);
+  border-color: var(--cos-teal);
+}
+html[data-theme] :is(.review-hero, .capture-desktop .inbox-notice, .inbox-notice, .activity-row,
+  .activity-row:nth-child(even), .continue-card, .english-home, .quick-card, .mini-course) {
+  border: 1px solid var(--cos-line);
+  background: var(--cos-wash), var(--cos-glass);
+  color: var(--cos-copy);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .space-shell .capture-card:nth-child(n) {
+  background: var(--cos-glass);
+  border-color: var(--cos-line);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] :is(.activity-row strong, .inbox-notice strong, .review-hero h2, .capture-card p,
+  .continue-copy h2, .english-home h2, .week-day b) { color: var(--cos-ink); }
+html[data-theme] :is(.review-hero p, .review-hero .eyebrow, .review-mark, .english-home p, .english-label,
+  .continue-copy p, .continue-footer, .quick-card .section-head > span, .quick-card textarea::placeholder) { color: var(--cos-copy); }
+html[data-theme] :is(.week-day.current, .quick-card textarea, .english-home-links button, .english-label .pill,
+  .quick-bottom > .icon-btn) { background: var(--cos-input); color: var(--cos-ink); border-color: var(--cos-line); }
+html[data-theme] :is(.week-day.current span, .week-day.current b, .english-home > .text-btn, .add-course) { color: var(--cos-accent); }
+html[data-theme] :is(.violet, .cyan, .pink, .lime) {
+  color: var(--tag-ink, var(--cos-accent)); background: color-mix(in srgb, currentColor 11%, transparent);
+}
+html[data-theme] .cyan { --tag-ink: var(--cos-teal); }
+html[data-theme] .pink { --tag-ink: var(--cos-danger); }
+html[data-theme] .lime { --tag-ink: var(--cos-teal); }
+
+/* 灵感墙的纸片、气泡、折角保留各自的色相。 */
+html[data-theme] .inspiration-wall {
+  --inspiration-ink: var(--cos-ink);
+  --inspiration-muted: var(--cos-muted);
+}
+html[data-theme] :is(.inspiration-search, .inspiration-views, .inspiration-empty) {
+  color: var(--cos-muted); background: var(--cos-glass); border-color: var(--cos-line);
+}
+html[data-theme] :is(.inspiration-meta, .inspiration-title small, .inspiration-views button,
+  .inspiration-filters button, .inspiration-note-head time, .inspiration-open-hint, .inspiration-tags,
+  .inspiration-search input::placeholder) { color: var(--cos-muted); }
+html[data-theme] :is(.inspiration-burst, .inspiration-empty > svg) { color: var(--cos-accent); }
+html[data-theme] :is(.inspiration-views, .inspiration-filters) button:is(.active, :hover, [aria-pressed="true"], [aria-selected="true"]) {
+  color: var(--cos-accent); background: var(--cos-tint); box-shadow: inset 0 0 0 1px var(--cos-edge);
+}
+html[data-theme] .inspiration-note {
+  --paper: color-mix(in srgb, var(--spark-tint) 32%, #fff);
+  background: linear-gradient(142deg, var(--paper), color-mix(in srgb, var(--spark-edge) 11%, var(--paper)));
+  border-color: color-mix(in srgb, var(--spark-edge) 33%, var(--cos-line));
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme="dark"] .inspiration-note { --paper: color-mix(in srgb, var(--spark-tint) 12%, #161935); }
+html[data-theme] .inspiration-note:is(:hover,:focus-within) { box-shadow: var(--cos-shadow), 0 0 0 1px var(--cos-edge); }
+html[data-theme] .inspiration-note[data-shape="bubble"]::after { background: var(--paper); }
+html[data-theme] .inspiration-note[data-shape="paper"]::before { background: var(--cos-glint); border-color: var(--cos-line); }
+html[data-theme] .inspiration-note[data-shape="paper"][data-size="brief"]::after {
+  background: linear-gradient(135deg, transparent 48%, var(--cos-edge) 51%, var(--paper) 95%);
+}
+html[data-theme] :is(.inspiration-category, .inspiration-attachment button, button.inspiration-attachment,
+  .inspiration-more:hover, .inspiration-note-actions button:hover) {
+  background: var(--cos-soft); border-color: var(--cos-line); color: var(--cos-ink);
+}
+html[data-theme] :is(.inspiration-more, .inspiration-note-actions button, .inspiration-meta strong) { color: var(--cos-copy); }
+html[data-theme] .inspiration-note-symbol { color: color-mix(in srgb, var(--spark-edge) 45%, var(--cos-ink)); }
+
+/* 梦境共用天空渐变，云朵依然由原动画控制。 */
+html[data-theme] .dream-surface {
+  --dream-ink: var(--cos-ink);
+  color-scheme: inherit;
+  border-color: var(--cos-line);
+  background: var(--cos-panel);
+}
+html[data-theme] .dream-sky { background: var(--cos-sky); }
+html[data-theme] :is(.dream-toolbar, .dream-search-row, .dream-footer, .dream-detail-foot, .dream-detail-head) {
+  border-color: var(--cos-line); background: var(--cos-soft);
+}
+html[data-theme] :is(.dream-heading p, .dream-sky-note, .dream-sky-note small, .dream-empty p, .dream-count,
+  .dream-search input::placeholder, .dream-motion-note, .dream-detail-head > div > span,
+  .dream-cloud-category, .dream-cloud-copy small) { color: var(--cos-muted); }
+html[data-theme] :is(.dream-search, .dream-attachment, .dream-surface .icon-btn, .dream-detail-head > .icon-btn,
+  .dream-surface .dream-detail-head > .icon-btn, .dream-surface .surface-fullscreen-exit) {
+  color: var(--cos-copy); background: var(--cos-raised); border-color: var(--cos-line);
+}
+html[data-theme] :is(.dream-surface .text-btn, .dream-mode-icon, .dream-detail-symbol, .dream-detail-tags) {
+  color: var(--cos-accent); background: var(--cos-tint);
+}
+html[data-theme] :is(.dream-cloud, .dream-bright .dream-cloud, .dream-search input) { color: var(--cos-ink); }
+html[data-theme] .dream-cloud-slot { --cloud-mix: 12%; }
+html[data-theme] .dream-cloud-slot.dream-bright { --cloud-mix: 23%; }
+html[data-theme] .dream-cloud-shape > path:first-child {
+  fill: color-mix(in srgb, var(--cloud-tint) var(--cloud-mix), var(--cos-base));
+  stroke: color-mix(in srgb, var(--cloud-tint) 48%, var(--cos-edge));
+}
+html[data-theme="light"] .dream-cloud-shape { filter: drop-shadow(0 8px 16px #64548b1c); }
+html[data-theme] dialog.dream-dialog { background: transparent; box-shadow: none; border: 0; }
+html[data-theme] .dream-detail {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--cloud-tint) 12%, transparent), transparent 52%), var(--cos-panel);
+  border-color: var(--cos-edge);
+  box-shadow: var(--cos-shadow);
+}

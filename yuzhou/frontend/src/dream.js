@@ -3,6 +3,7 @@ import {mountSurfaceFullscreen} from './fullscreen.js';
 import {createDreamEmitter,createDreamPlayback} from './dream-flow.js';
 import {placeDreamThought} from './dream-layout.js';
 import {createDreamMotion} from './dream-motion.js';
+import {createColliderState,assignColliderSlot,clearColliderSlot,pickBlindboxPair,synthesizeCollisionResults,buildCommitPayload} from './dream-collider-model.js';
 
 const CLOUD_PATH='M58 155C28 155 12 141 12 122c0-19 13-33 33-35C39 61 59 38 86 43c10-31 51-33 69-8 26-10 55 5 58 30 25-4 49 15 48 39 21 3 31 16 28 30-3 15-17 21-41 21Z';
 const TINTS={'备忘':['#ffe1ef','#b25480'],'学习灵感':['#e6ddff','#7652b2'],'英语':['#eff7bf','#657525'],'链接':['#dceaff','#4974a8'],'消息摘录':['#d2f5ee','#317d72']};
@@ -24,13 +25,14 @@ export function mountDream(ctx, options={}) {
   const {root,icon,esc}=ctx;
   const items=(Array.isArray(options.items)?options.items:[]).filter(item=>!item.archived);
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  let alive=true,query='',paused=false,offscreen=false,selected=null,source=null,animation=null,closing=false,historyPending=false,afterClose=null,closeTimer=0;
+  let alive=true,query='',paused=false,offscreen=false,selected=null,source=null,animation=null,closing=false,historyPending=false,afterClose=null,closeTimer=0,collideTimer=0;
   let emitter=createDreamEmitter(items),found=items,compact=false,tickMs=2400,lastSize='',stopped=false,hardBlocked=false,burstRequest=null;
+  let collider=createColliderState();
   const thoughts=new Map();
   const token=`dream-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const matches=()=>items.filter(item=>!query||`${item.text||''} ${item.tags||''} ${item.category||''} ${item.fileName||''}`.toLocaleLowerCase().includes(query));
-  root.innerHTML=`<section class="dream-surface" aria-label="灵感梦境"><header class="dream-toolbar"><div class="dream-heading"><span class="dream-mode-icon">${icon('cloud',22)}</span><div><h2>梦境模式</h2><p>让旧念头，重新流过来。</p></div></div><div class="dream-tools"><button type="button" class="btn compact" data-dream="exit">${icon('layers',16)}<span>灵感墙</span></button><button type="button" class="btn compact" data-dream="pause" aria-label="暂停流动" aria-pressed="false">${icon('pause',17)}<span>暂停</span></button><button type="button" class="icon-btn" data-dream="fullscreen" aria-label="全屏梦境">${fullIcon}</button><button type="button" class="btn compact primary" data-dream="create">${icon('plus',17)}<span>记下联想</span></button></div></header><div class="dream-search-row"><label class="dream-search">${icon('search',17)}<input type="search" data-dream-view placeholder="从一个词开始联想…" aria-label="搜索梦境中的灵感" maxlength="12000"></label><span class="dream-count" aria-live="polite"></span></div><div class="dream-sky"><div class="dream-horizon" aria-hidden="true"></div><div class="dream-current" aria-hidden="true"></div><div class="dream-scene" role="list" aria-label="正在浮现的旧念头" aria-live="off"></div><div class="dream-empty" hidden></div><div class="dream-sky-note">不急着整理，看看哪个念头会让你停下来。<small>念头正在自行流动。悬停接住一条，其余继续；点开阅读全文。</small></div></div><footer class="dream-footer"><span class="dream-motion-note"></span><button type="button" class="btn compact" data-dream="next">${icon('sparkles',17)}<span>让灵感涌来</span></button></footer><dialog class="dream-dialog" aria-labelledby="dream-detail-title"><article class="dream-detail"></article></dialog></section>`;
-  const surface=root.querySelector('.dream-surface'),scene=root.querySelector('.dream-scene'),dialog=root.querySelector('.dream-dialog'),detail=root.querySelector('.dream-detail');
+  root.innerHTML=`<section class="dream-surface" aria-label="灵感梦境"><header class="dream-toolbar"><div class="dream-heading"><span class="dream-mode-icon">${icon('cloud',22)}</span><div><h2>梦境模式</h2><p>让旧念头，重新流过来。</p></div></div><div class="dream-tools"><button type="button" class="btn compact" data-dream="collider" aria-pressed="false" ${items.length<2?'disabled':''}><span>⚛ 灵感对撞</span></button><button type="button" class="btn compact" data-dream="exit">${icon('layers',16)}<span>灵感墙</span></button><button type="button" class="btn compact" data-dream="pause" aria-label="暂停流动" aria-pressed="false">${icon('pause',17)}<span>暂停</span></button><button type="button" class="icon-btn" data-dream="fullscreen" aria-label="全屏梦境">${fullIcon}</button><button type="button" class="btn compact primary" data-dream="create">${icon('plus',17)}<span>记下联想</span></button></div></header><div class="dream-search-row"><label class="dream-search">${icon('search',17)}<input type="search" data-dream-view placeholder="从一个词开始联想…" aria-label="搜索梦境中的灵感" maxlength="12000"></label><span class="dream-count" aria-live="polite"></span></div><div class="dream-sky"><div class="dream-horizon" aria-hidden="true"></div><div class="dream-current" aria-hidden="true"></div><div class="dream-scene" role="list" aria-label="正在浮现的旧念头" aria-live="off"></div><div class="dream-empty" hidden></div><div class="dream-sky-note">不急着整理，看看哪个念头会让你停下来。<small>念头正在自行流动。悬停接住一条，其余继续；点开阅读全文。</small></div></div><section class="dream-collider-panel" data-dream-collider hidden aria-label="灵感粒子对撞机"></section><footer class="dream-footer"><span class="dream-motion-note"></span><button type="button" class="btn compact" data-dream="next">${icon('sparkles',17)}<span>让灵感涌来</span></button></footer><dialog class="dream-dialog" aria-labelledby="dream-detail-title"><article class="dream-detail"></article></dialog></section>`;
+  const surface=root.querySelector('.dream-surface'),scene=root.querySelector('.dream-scene'),dialog=root.querySelector('.dream-dialog'),detail=root.querySelector('.dream-detail'),colliderHost=root.querySelector('[data-dream-collider]');
   const search=root.querySelector('.dream-search input');
   const playback=createDreamPlayback({delay:()=>{tickMs=1800+Math.random()*1400;return tickMs;},advance:evolve});
   // Pause both the clock and the visual layers. Global editor/AI overlays can sit outside this surface.
@@ -237,10 +239,82 @@ export function mountDream(ctx, options={}) {
   const popstate=()=>{if(selected&&history.state?.__czbYuzhouDream!==token)finishClose();};
   const cancel=event=>{event.preventDefault();dismiss();};
   const unexpectedClose=()=>{if(selected&&!closing)dismiss();};
+  function renderCollider(){
+    const btn=surface.querySelector('[data-dream="collider"]');
+    if(btn)btn.setAttribute('aria-pressed',String(collider.open));
+    surface.classList.toggle('has-collider-open',collider.open);
+    colliderHost.hidden=!collider.open;
+    for(const thought of thoughts.values()){
+      const picked=collider.open&&(collider.slotA?.id===thought.item.id||collider.slotB?.id===thought.item.id);
+      thought.element.querySelector('.dream-cloud')?.classList.toggle('is-collider-picked',picked);
+    }
+    if(!collider.open)return;
+    const canCollide=Boolean(collider.slotA&&collider.slotB&&collider.phase!=='colliding');
+    const selectedCount=collider.results.filter(r=>r.selected).length;
+    colliderHost.innerHTML=`
+      <div class="dc-panel-head">
+        <strong>⚛ 灵感粒子对撞机</strong>
+        <span>点击上方漂浮云朵即可装入 A/B 槽，或抽跨界盲盒催化 3 视角新提案</span>
+        <button type="button" class="text-btn" data-dream="collider">收起</button>
+      </div>
+      <div class="dc-slots-row">
+        <div class="dc-slot ${collider.slotA?'is-filled':''}" data-dc-slot="A">
+          <span class="dc-slot-tag">粒子 A</span>
+          ${collider.slotA?`<div class="dc-slot-body"><strong>${esc(collider.slotA.category||'灵感')}</strong><p>${esc(collider.slotA.text||collider.slotA.fileName||'')}</p></div><button type="button" class="dc-slot-x" data-dc-clear="A" aria-label="清空粒子 A">×</button>`:'<span class="dc-slot-empty">点击上方漂浮云朵放入</span>'}
+        </div>
+        <div class="dc-core ${collider.phase==='colliding'?'is-colliding':''}" aria-hidden="true">⚛</div>
+        <div class="dc-slot ${collider.slotB?'is-filled':''}" data-dc-slot="B">
+          <span class="dc-slot-tag">粒子 B</span>
+          ${collider.slotB?`<div class="dc-slot-body"><strong>${esc(collider.slotB.category||'灵感')}</strong><p>${esc(collider.slotB.text||collider.slotB.fileName||'')}</p></div><button type="button" class="dc-slot-x" data-dc-clear="B" aria-label="清空粒子 B">×</button>`:'<span class="dc-slot-empty">再点一条不同主题的云朵</span>'}
+        </div>
+      </div>
+      <div class="dc-dock-actions">
+        <button type="button" class="btn compact" data-dc-blindbox>🎲 跨界盲盒随机配对</button>
+        <button type="button" class="btn compact primary" data-dc-collide ${canCollide?'':'disabled'}>${collider.phase==='colliding'?'双星催化推理中…':'✦ 开始催化对撞'}</button>
+      </div>
+      ${collider.phase==='ready'&&collider.savedBatch?`<div class="ai-chat-receipt dc-receipt"><strong>✓ 已保存 ${collider.savedBatch.items.length} 条对撞产物（保留双源灵感溯源）</strong><p>原两条旧灵感保持未改动；可随时一键撤销本次保存。</p><div class="dc-receipt-actions"><button type="button" class="btn compact" data-dc-undo>撤销本次保存</button><button type="button" class="text-btn" data-dc-again>再来一次跨界对撞</button></div></div>`:''}
+      ${collider.phase==='ready'&&!collider.savedBatch?`<div class="dc-result-cards">${collider.results.map((r,idx)=>`<article class="dc-res-card ${r.selected?'is-selected':''}" style="--dc-i:${idx}"><label class="dc-res-pick"><input type="checkbox" ${r.selected?'checked':''} data-dc-res-pick="${idx}" data-dream-view><span class="dc-res-badge">${esc(r.badge)}</span><em class="dc-res-dest">→ ${esc(r.targetLabel)}</em></label><input type="text" class="dc-res-title" value="${esc(r.title)}" data-dc-res-title="${idx}" data-dream-view aria-label="编辑标题"><p class="dc-res-body">${esc(r.content)}</p></article>`).join('')}</div><div class="dc-results-foot"><span class="dc-guard-hint">AI 仅提议 · 勾选确认后才会写入收集箱或待办</span><div class="dc-results-btns"><button type="button" class="text-btn" data-dc-discard>放弃草稿</button><button type="button" class="btn compact primary" data-dc-commit ${selectedCount===0?'disabled':''}>确认保存 ${selectedCount} 项</button></div></div>`:''}
+    `;
+  }
   const click=event=>{
-    const cloud=event.target.closest('[data-cloud]');if(cloud){openDetail(cloud.dataset.cloud,cloud);return;}
+    if(event.target.closest('[data-dc-clear]')){collider=clearColliderSlot(collider,event.target.closest('[data-dc-clear]').dataset.dcClear);renderCollider();return;}
+    if(event.target.closest('[data-dc-blindbox]')){const pair=pickBlindboxPair(items,[collider.slotA?.id,collider.slotB?.id].filter(Boolean));if(pair){collider={...collider,slotA:pair[0],slotB:pair[1],phase:'idle',results:[],savedBatch:null};renderCollider();}return;}
+    if(event.target.closest('[data-dc-collide]')){
+      if(!collider.slotA||!collider.slotB)return;
+      clearTimeout(collideTimer);collider={...collider,phase:'colliding',results:[],savedBatch:null};renderCollider();
+      collideTimer=setTimeout(()=>{if(!alive)return;const results=synthesizeCollisionResults(collider.slotA,collider.slotB);collider={...collider,phase:'ready',results,savedBatch:null};renderCollider();},reduced.matches?40:520);
+      return;
+    }
+    if(event.target.closest('[data-dc-discard]')){collider={...collider,phase:'idle',results:[],savedBatch:null};renderCollider();return;}
+    if(event.target.closest('[data-dc-commit]')){
+      try{
+        const payload=buildCommitPayload(collider.results);
+        const receipt=options.onColliderCommit?options.onColliderCommit(payload):{createdIds:{captures:[],tasks:[]}};
+        collider={...collider,savedBatch:{items:payload,createdIds:receipt?.createdIds||{captures:[],tasks:[]}}};
+        renderCollider();
+      }catch(error){ctx.toast?.(error.message);}
+      return;
+    }
+    if(event.target.closest('[data-dc-undo]')){
+      if(collider.savedBatch){options.onColliderUndo?.(collider.savedBatch.createdIds);collider={...collider,savedBatch:null};renderCollider();}
+      return;
+    }
+    if(event.target.closest('[data-dc-again]')){
+      const pair=pickBlindboxPair(items,[collider.slotA?.id,collider.slotB?.id].filter(Boolean));
+      collider=pair?{...collider,slotA:pair[0],slotB:pair[1],phase:'idle',results:[],savedBatch:null}:{...collider,phase:'idle',results:[],savedBatch:null};
+      renderCollider();return;
+    }
+    const cloud=event.target.closest('[data-cloud]');
+    if(cloud){
+      if(collider.open){
+        const hit=items.find(it=>it.id===cloud.dataset.cloud);
+        if(hit){collider=assignColliderSlot(collider,hit);renderCollider();return;}
+      }
+      openDetail(cloud.dataset.cloud,cloud);return;
+    }
     const button=event.target.closest('[data-dream]');if(!button||button.disabled)return;
     const action=button.dataset.dream;
+    if(action==='collider'){collider={...collider,open:!collider.open};if(collider.open&&!collider.slotA&&!collider.slotB){const pair=pickBlindboxPair(items);if(pair){collider.slotA=pair[0];collider.slotB=pair[1];}}renderCollider();return;}
     if(action==='exit')options.onExit?.();
     if(action==='create')options.onCreate?.();
     if(action==='close')dismiss();
@@ -287,17 +361,21 @@ export function mountDream(ctx, options={}) {
   for(const overlay of document.querySelectorAll('#modal,#ai-drawer'))overlayObserver?.observe(overlay,{attributes:true,attributeFilter:['open','hidden']});
   sizeObserver?.observe(surface);
   observer?.observe(surface);
-  surface.addEventListener('click',click);search.addEventListener('input',searchChange);dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',unexpectedClose);
+  const colliderChange=event=>{
+    if(event.target.hasAttribute('data-dc-res-pick')){collider.results[Number(event.target.dataset.dcResPick)].selected=event.target.checked;renderCollider();}
+    else if(event.target.hasAttribute('data-dc-res-title')){collider.results[Number(event.target.dataset.dcResTitle)].title=event.target.value;}
+  };
+  surface.addEventListener('click',click);colliderHost?.addEventListener('change',colliderChange);colliderHost?.addEventListener('input',colliderChange);search.addEventListener('input',searchChange);dialog.addEventListener('cancel',cancel);dialog.addEventListener('close',unexpectedClose);
   scene.addEventListener('animationend',depart);scene.addEventListener('pointerover',pointerOver);scene.addEventListener('pointerout',pointerOut);
   surface.addEventListener('focusin',focusChange);surface.addEventListener('focusout',focusChange);
   window.addEventListener('popstate',popstate);window.addEventListener('resize',resize);document.addEventListener('visibilitychange',setPaused);reduced.addEventListener('change',setPaused);
   resize();draw();
   return ()=>{
-    alive=false;cancelBurst();clearTimeout(closeTimer);stopAnimation();playback.destroy();observer?.disconnect();sizeObserver?.disconnect();overlayObserver?.disconnect();fullscreen.destroy();
+    alive=false;cancelBurst();clearTimeout(closeTimer);clearTimeout(collideTimer);stopAnimation();playback.destroy();observer?.disconnect();sizeObserver?.disconnect();overlayObserver?.disconnect();fullscreen.destroy();
     for(const thought of thoughts.values())thought.motion?.cancel();
     if(history.state?.__czbYuzhouDream===token){const next={...history.state};delete next.__czbYuzhouDream;history.replaceState(next,'',location.href);}
     if(dialog.open)dialog.close();
-    surface.removeEventListener('click',click);search.removeEventListener('input',searchChange);dialog.removeEventListener('cancel',cancel);dialog.removeEventListener('close',unexpectedClose);
+    surface.removeEventListener('click',click);colliderHost?.removeEventListener('change',colliderChange);colliderHost?.removeEventListener('input',colliderChange);search.removeEventListener('input',searchChange);dialog.removeEventListener('cancel',cancel);dialog.removeEventListener('close',unexpectedClose);
     scene.removeEventListener('animationend',depart);scene.removeEventListener('pointerover',pointerOver);scene.removeEventListener('pointerout',pointerOut);
     surface.removeEventListener('focusin',focusChange);surface.removeEventListener('focusout',focusChange);
     window.removeEventListener('popstate',popstate);window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',setPaused);reduced.removeEventListener('change',setPaused);

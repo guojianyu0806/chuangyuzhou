@@ -134,6 +134,7 @@
   min-width: 0;
 }
 .wt-content:has(> .wt-index[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.wt-content[hidden] { display: none; }
 .wt-index {
   position: sticky;
   top: var(--wt-sticky-top);
@@ -239,9 +240,9 @@
 .wt-count { color: var(--muted); margin-inline-start: auto; white-space: nowrap; font-size: 12px; }
 .wt-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 206px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   align-items: start;
-  gap: 5px;
+  gap: 6px;
   padding: 0 7px 7px;
 }
 .wt-cards:empty { display: none; }
@@ -255,7 +256,6 @@
   border: 1px solid color-mix(in srgb, var(--wt-card-color) 30%, var(--line));
   border-inline-start: 3px solid var(--wt-card-color);
 }
-.wt-card:only-child { max-width: 335px; }
 .wt-card:has(input:checked) {
   background: color-mix(in srgb, var(--wt-card-fill) 35%, var(--surface));
   box-shadow: 0 0 0 1px var(--accent);
@@ -380,12 +380,127 @@
   .wt-review-card { grid-template-columns: minmax(0, 1fr) auto; }
   .wt-review-copy { grid-column: 1 / -1; }
 }
-@media (max-width: 350px) {
+@media (max-width: 540px) {
   .wt-toolbar { grid-template-columns: minmax(0, 1fr); }
   .wt-tools { justify-content: flex-end; }
+}
+.wt-page button:disabled,
+.wt-page button:disabled * { cursor: not-allowed; }
+.wt-spinner {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: wt-spin 720ms linear infinite;
+}
+@keyframes wt-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .wt-spinner { animation: none; }
+}
+@media (max-width: 760px) {
+  .wt-page { padding-bottom: 18px; }
+  .wt-page :is(.wt-header, .wt-tools, .wt-recovery) .btn { min-height: 38px; padding: 6px 11px; }
+  .wt-card-link { min-height: 42px; }
+  .wt-card-move { flex-basis: 34px; width: 34px; height: 34px; }
+  .wt-select { padding: 8px 8px 8px 4px; }
+  .wt-index-link { min-height: 34px; padding: 5px 8px; }
 }
 @media (pointer: coarse) {
   .wt-card-link { min-height: 42px; }
   .wt-card-move { flex-basis: 34px; width: 34px; height: 34px; }
   .wt-select { padding-block: 12px; }
+}
+
+/* AI 归类思考阶段可视化 */
+.wt-thinking {
+  margin: 6px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent, #6d5efc) 24%, var(--line, rgba(109, 94, 252, 0.2)));
+  background: color-mix(in srgb, var(--accent, #6d5efc) 6%, var(--surface, #ffffff));
+}
+.wt-thinking-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.wt-thinking-head p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink, #1c2240);
+}
+.wt-thinking-pulse {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent, #6d5efc), #10b981);
+  animation: wt-thinking-pulse 1.5s ease-out infinite;
+}
+.wt-thinking-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent, #6d5efc);
+  background: color-mix(in srgb, var(--accent, #6d5efc) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #6d5efc) 26%, transparent);
+}
+.wt-thinking-steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 9px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px dashed color-mix(in srgb, var(--accent, #6d5efc) 20%, var(--line, rgba(109, 94, 252, 0.2)));
+}
+.wt-thinking-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted, #626b87);
+}
+.wt-thinking-steps b {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--muted, #626b87) 35%, transparent);
+}
+.wt-thinking-steps li.is-active {
+  color: var(--ink, #1c2240);
+  font-weight: 600;
+}
+.wt-thinking-steps li.is-active b {
+  color: #ffffff;
+  border-color: var(--accent, #6d5efc);
+  background: var(--accent, #6d5efc);
+}
+.wt-thinking-steps li.is-done {
+  color: #10b981;
+}
+.wt-thinking-steps li.is-done b {
+  color: #ffffff;
+  border-color: #10b981;
+  background: #10b981;
+}
+@keyframes wt-thinking-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.48); }
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-thinking-pulse { animation: none; }
 }

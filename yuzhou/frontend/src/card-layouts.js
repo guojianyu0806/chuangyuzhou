@@ -17,7 +17,18 @@ const finiteNumber = (value, fallback) => {
 const normalizeCount = value => Math.trunc(clamp(finiteNumber(value, 0), 0, 10000));
 const STACK_STEP = 62;
 // A partial fan keeps neighboring cards overlapping like a deck, even at the pointer.
-const expansion = cardHeight => .3 * (cardHeight + 12 - STACK_STEP) / Math.tanh(1 / .85);
+const expansion = (cardHeight, step = STACK_STEP) => .3 * (cardHeight + 12 - step) / Math.tanh(1 / .85);
+
+// Shared by the full canvas and the independent pointer inside a topic box.
+export function stackWave(distance, cardHeight, step = STACK_STEP) {
+  const openness = Math.exp(-(distance * distance) / (2 * .85 * .85));
+  return {
+    openness,
+    offset: expansion(cardHeight, step) * Math.tanh(distance / .85),
+    scale: .93 + .07 * openness,
+    rotate: 2 * Math.tanh(distance / 1.5),
+  };
+}
 
 export function normalizePresentation(value, fallback = 'canvas') {
   return CARD_PRESENTATIONS.includes(value) ? value : CARD_PRESENTATIONS.includes(fallback) ? fallback : 'canvas';
@@ -50,17 +61,16 @@ export function stackLayout(options = {}) {
   // Focus is derived only from the untransformed anchors, never from measured card DOM.
   const focus = count ? clamp((scrollTop + pointerY - padding) / step, 0, count - 1) : 0;
   const activeIndex = count ? Math.round(focus) : -1;
-  const extra = expansion(cardHeight);
   const baseX = (width - cardWidth) / 2;
   const bulge = Math.min(12, Math.max(0, baseX - 6));
   const cards = Array.from({ length: count }, (_, index) => {
     const distance = index - focus;
-    const openness = Math.exp(-(distance * distance) / (2 * .85 * .85));
+    const { openness, offset, scale, rotate } = stackWave(distance, cardHeight, step);
     return {
       x: baseX + bulge * openness,
-      y: padding + index * step + extra * Math.tanh(distance / .85) - cardHeight / 2,
-      scale: .93 + .07 * openness,
-      rotate: 2 * Math.tanh(distance / 1.5),
+      y: padding + index * step + offset - cardHeight / 2,
+      scale,
+      rotate,
       z: count - Math.abs(index - activeIndex),
       openness,
     };

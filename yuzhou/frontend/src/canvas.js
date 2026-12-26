@@ -7,10 +7,13 @@ import {CANVAS_FIT_MIN_ZOOM,CARD_PRESENTATIONS,fitCanvasView,normalizePresentati
 import {weekForDate,entriesForWeek} from './timetable-model.js';
 import {mountSurfaceFullscreen} from './fullscreen.js';
 import {WORKBENCH_MODULES,getWorkbench} from './workbench-model.js';
+import {mountCosmosWeatherBadge} from './cosmos-weather-ui.js';
 import {getCustomBlocks,updateCustomBlock,CUSTOM_BLOCK_KINDS} from './custom-blocks-model.js';
 import {getSpaceIconMap} from './space-icons.js';
 import {isWorkspaceTopicCandidateId,normalizeTopicName,TOPIC_NAME_LIMIT,validateCanvasTopicLabels} from './workspace-topics-model.js';
-import {isCanvasTopicBoxCardId,layoutCanvasTopicBoxes,MAX_CANVAS_TOPIC_BOXES,setCanvasTopicBoxMembers,TOPIC_BOX_WIDTH,TOPIC_BOX_HEADER,validateCanvasTopicBoxes} from './canvas-topic-boxes.js';
+import {boxMarkup,boxLayoutDialog,createBoxView} from './canvas-box-view.js';
+import {displayTopicTitle,takeCanvasBoxFocus} from './topic-display.js';
+import {planTopicBoxes,TOPIC_BOX_HEIGHT,isCanvasTopicBoxCardId,layoutCanvasTopicBoxes,MAX_CANVAS_TOPIC_BOXES,setCanvasTopicBoxMembers,TOPIC_BOX_WIDTH,validateCanvasTopicBoxes} from './canvas-topic-boxes.js';
 import {customBlockSummary,customBlockType} from './custom-blocks.js';
 import {blockCardPreview,spaceCardPreview,mountCardPreviewFit} from './card-previews.js';
 const POSITIONS = {
@@ -48,6 +51,138 @@ export function homeCanvasCardAppearance(card, record, spaceIcon) {
   return {color:color(record?.color||card.color),icon};
 }
 const customSpot=index=>index===0?{x:340,y:456,w:236,h:238}:index===1?{x:612,y:656,w:310,h:238}:{x:36+((index-2)%3)*346,y:930+Math.floor((index-2)/3)*286,w:310,h:250};
+
+const AVOID_OVERLAP_STORAGE_KEY = 'czb-yuzhou-canvas-avoid-overlap';
+function readAvoidOverlapPref() {
+  try { return typeof localStorage !== 'undefined' ? localStorage.getItem(AVOID_OVERLAP_STORAGE_KEY) !== '0' : true; }
+  catch { return true; }
+}
+function writeAvoidOverlapPref(enabled) {
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(AVOID_OVERLAP_STORAGE_KEY, enabled ? '1' : '0'); }
+  catch { /* ignore storage restrictions */ }
+}
+
+export function cardsOverlap(a, b, gap = 0) {
+  return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+}
+
+export function findOpenCanvasSpot(def, occupied, gap = 24) {
+  const probe = { x: finite(def.x, 36), y: finite(def.y, 40), w: finite(def.w, 310), h: finite(def.h, 250) };
+  if (!occupied.some(item => cardsOverlap(probe, item, gap))) return { x: probe.x, y: probe.y };
+  const cols = [36, 382, 728, 1074];
+  const minY = Math.max(28, Math.min(40, ...occupied.map(item => finite(item.y, 40))));
+  const maxBottom = occupied.reduce((max, item) => Math.max(max, finite(item.y, 0) + finite(item.h, 250)), 40);
+  let best = null;
+  for (let y = minY; y <= maxBottom + probe.h + gap * 2; y += 56) {
+    for (let ci = 0; ci < cols.length; ci++) {
+      const stagger = (ci % 2) * 16;
+      const candidate = { x: cols[ci], y: y + stagger, w: probe.w, h: probe.h };
+      if (occupied.some(item => cardsOverlap(candidate, item, gap))) continue;
+      const dist = Math.hypot(candidate.x - probe.x, candidate.y - probe.y);
+      if (!best || dist < best.dist) best = { x: candidate.x, y: candidate.y, dist };
+    }
+    if (best && y > best.y + 320) break;
+  }
+  if (best) return { x: best.x, y: best.y };
+  return { x: 36, y: Math.round(maxBottom + Math.max(24, gap)) };
+}
+
+export function resolveCanvasOverlaps(cards, { anchorId = null, obstacles = [], gap = 24, triggerGap = 0, keepNonNegative = false, maxIterations = 32 } = {}) {
+  if (!Array.isArray(cards) || cards.length < 2 && !obstacles.length) return [];
+  const hasAnyOverlap = margin => {
+    for (let i = 0; i < cards.length; i++) {
+      for (let j = i + 1; j < cards.length; j++) if (cardsOverlap(cards[i], cards[j], margin)) return true;
+      for (const box of obstacles) if (cardsOverlap(cards[i], box, margin)) return true;
+    }
+    return false;
+  };
+  if (!hasAnyOverlap(triggerGap)) return [];
+  const origin = new Map(cards.map(card => [card.id, { x: card.x, y: card.y }]));
+  const touched = new Set();
+  const pushPair = (a, b, aFixed, bFixed, margin) => {
+    const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+    const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+    const dx = bcx - acx, dy = bcy - acy;
+    const penX = (a.w + b.w) / 2 + margin - Math.abs(dx);
+    const penY = (a.h + b.h) / 2 + margin - Math.abs(dy);
+    if (penX <= 0 || penY <= 0) return false;
+    const horizontal = penX < penY;
+    let dir = horizontal ? (dx === 0 ? 1 : Math.sign(dx)) : (dy === 0 ? 1 : Math.sign(dy));
+    const push = Math.ceil(horizontal ? penX : penY);
+    const minBound = keepNonNegative ? 24 : -100000;
+    if (aFixed && bFixed) return false;
+    if (aFixed) {
+      if (horizontal) {
+        let nx = b.x + dir * push;
+        if (keepNonNegative && nx < minBound) nx = a.x + a.w + margin;
+        b.x = clamp(nx, minBound, 100000);
+      } else {
+        let ny = b.y + dir * push;
+        if (keepNonNegative && ny < minBound) ny = a.y + a.h + margin;
+        b.y = clamp(ny, minBound, 100000);
+      }
+      touched.add(b.id);
+    } else if (bFixed) {
+      if (horizontal) {
+        let nx = a.x - dir * push;
+        if (keepNonNegative && nx < minBound) nx = b.x + b.w + margin;
+        a.x = clamp(nx, minBound, 100000);
+      } else {
+        let ny = a.y - dir * push;
+        if (keepNonNegative && ny < minBound) ny = b.y + b.h + margin;
+        a.y = clamp(ny, minBound, 100000);
+      }
+      touched.add(a.id);
+    } else {
+      const halfA = Math.floor(push * 0.4), halfB = push - halfA;
+      if (horizontal) {
+        a.x = clamp(a.x - dir * halfA, minBound, 100000);
+        b.x = clamp(b.x + dir * halfB, minBound, 100000);
+      } else {
+        a.y = clamp(a.y - dir * halfA, minBound, 100000);
+        b.y = clamp(b.y + dir * halfB, minBound, 100000);
+      }
+      touched.add(a.id); touched.add(b.id);
+    }
+    return true;
+  };
+  for (let iter = 0; iter < maxIterations; iter++) {
+    let changed = false;
+    for (let i = 0; i < cards.length; i++) {
+      for (const box of obstacles) {
+        if (cardsOverlap(cards[i], box, touched.has(cards[i].id) ? gap : triggerGap)) {
+          if (pushPair(box, cards[i], true, cards[i].id === anchorId, gap)) changed = true;
+        }
+      }
+      for (let j = i + 1; j < cards.length; j++) {
+        const a = cards[i], b = cards[j];
+        const checkMargin = touched.has(a.id) || touched.has(b.id) ? gap : triggerGap;
+        if (!cardsOverlap(a, b, checkMargin)) continue;
+        if (pushPair(a, b, a.id === anchorId, b.id === anchorId, gap)) changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  // Deterministic fallback if dense stacking still leaves any real overlap.
+  const settled = [...obstacles];
+  for (const card of cards) {
+    if (card.id === anchorId) { settled.push(card); continue; }
+    if (settled.some(item => cardsOverlap(card, item, 0))) {
+      const open = findOpenCanvasSpot(card, [...settled, ...cards.filter(c => c.id === anchorId)], gap);
+      card.x = clamp(Math.round(open.x), keepNonNegative ? 24 : -100000, 100000);
+      card.y = clamp(Math.round(open.y), keepNonNegative ? 24 : -100000, 100000);
+    }
+    settled.push(card);
+  }
+  const moved = [];
+  for (const card of cards) {
+    card.x = Math.round(card.x);
+    card.y = Math.round(card.y);
+    const prev = origin.get(card.id);
+    if (prev.x !== card.x || prev.y !== card.y) moved.push(card.id);
+  }
+  return moved;
+}
 
 export function ensureCanvas(state, presets = PRESETS) {
   if(!Array.isArray(state.spaces))state.spaces=[];
@@ -146,12 +281,14 @@ export function mountCanvas(ctx, collection) {
   let alive=true,editing=false,spaceHeld=false,interaction=null,suppressClickUntil=0,saveTimer=0,composerCleanup=null,previewCleanup=null,raf=0,dragDepth=new Map();
   const pointers=new Map(),cardElements=new Map();
   let presentation=normalizePresentation(canvas.presentation,matchMedia('(max-width:680px)').matches?'list':'canvas');
+  const pendingBox=collection?null:takeCanvasBoxFocus();
+  if(pendingBox&&canvas.topicBoxes?.some(box=>box.id===pendingBox))presentation='canvas';
   let boxLayout=null;
   const boxes=()=>!collection&&Array.isArray(canvas.topicBoxes)?canvas.topicBoxes:[];
   let stackRaf=0,stackReady=false,stackFocus=0,stackDrag=null,lastStackPointer=0;
   const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
   const visibleCards=()=>collection?canvas.cards.filter(c=>itemById.has(c.id)&&(!collection.matches||collection.matches(itemById.get(c.id)))):visibleCanvasCards(state,canvas);
-  const renderedCards=()=>boxLayout?.cards||visibleCards();
+  const renderedCards=()=>boxLayout?.loose||visibleCards();
   const dataFor=card=>{
     if(collection){const item=itemById.get(card.id);return {...item,color:color(card.color||item?.color),label:item?.subtitle||''};}
     const preset=presets[card.id];
@@ -184,27 +321,34 @@ export function mountCanvas(ctx, collection) {
   fullscreenButton.setAttribute('aria-label','全屏画布');fullscreenButton.setAttribute('aria-pressed','false');fullscreenButton.title='全屏画布';
   fullscreenButton.innerHTML=`${fitIcon}<span>全屏</span>`;
   const headerActions=section.querySelector('.cv-head-actions');
-  let createBoxButton,locateBoxButton;
+  let createBoxButton,locateBoxButton,syncBoxButton,weatherChip;
   if(!collection){
     createBoxButton=document.createElement('button');
     createBoxButton.type='button';createBoxButton.className='cv-button cv-topic-box-create';createBoxButton.dataset.cv='topic-box-create';
     createBoxButton.innerHTML=icon('folder',17)+'<span>收纳盒</span>';
     createBoxButton.title='新建收纳盒';
-    headerActions.prepend(createBoxButton);
+    syncBoxButton=document.createElement('button');
+    syncBoxButton.type='button';syncBoxButton.className='cv-button cv-box-sync';syncBoxButton.dataset.cv='topic-box-sync';
+    syncBoxButton.innerHTML=icon('sparkles',17)+'<span>同步主题盒</span>';
+    syncBoxButton.title='按已确认主题生成或同步收纳盒';
+    syncBoxButton.setAttribute('aria-haspopup','dialog');
+    headerActions.prepend(createBoxButton,syncBoxButton);
+    weatherChip=mountCosmosWeatherBadge(ctx,headerActions,{prepend:true});
     locateBoxButton=document.createElement('button');
     locateBoxButton.type='button';locateBoxButton.className='cv-button cv-topic-box-locate';
     locateBoxButton.dataset.cv='topic-box-directory';
     locateBoxButton.innerHTML=icon('search',17)+'<span>找盒子</span>';
     locateBoxButton.setAttribute('aria-haspopup','dialog');
+    locateBoxButton.setAttribute('aria-label','找盒子');
     headerActions.after(locateBoxButton);
   }
   if(!collection&&ctx.showTopics){
     const topicsButton=document.createElement('button');
     topicsButton.type='button';
     topicsButton.className='cv-button cv-topics-toggle';
-    topicsButton.innerHTML=icon('layers',17)+'<span>按主题查看</span>';
+    topicsButton.innerHTML=icon('orbit',18)+'<span>按主题查看</span>';
     topicsButton.addEventListener('click',ctx.showTopics);
-    createBoxButton.after(topicsButton);
+    syncBoxButton.after(topicsButton);
   }
   headerActions.append(section.querySelector('.cv-zoom-controls'));
   section.querySelector('.cv-compact-header').append(fullscreenButton);
@@ -223,10 +367,42 @@ export function mountCanvas(ctx, collection) {
     persist();
   }
   function presentationLabel(value){return ({canvas:'自由画布',list:'自适应','grid-2':'两列','grid-3':'三列',stack:'堆叠'})[value];}
+  let nudgeTimer=0;
+  function nudgeOverlaps({anchorId=null,gap=24,triggerGap=0,keepNonNegative=false,animate=true}={}){
+    if(!alive||presentation!=='canvas')return [];
+    const loose=renderedCards();
+    const obstacles=boxLayout?.regions||[];
+    const moved=resolveCanvasOverlaps(loose,{anchorId,obstacles,gap,triggerGap,keepNonNegative});
+    if(!moved.length)return [];
+    const movedSet=new Set(moved);
+    const shouldAnimate=animate&&!reducedMotion.matches;
+    for(const card of loose){
+      if(!movedSet.has(card.id))continue;
+      const el=cardEl(card.id);
+      if(shouldAnimate&&el)el.classList.add('is-cv-nudging');
+      placeCard(card);
+    }
+    if(shouldAnimate){
+      clearTimeout(nudgeTimer);
+      nudgeTimer=setTimeout(()=>{
+        nudgeTimer=0;
+        for(const id of movedSet)cardEl(id)?.classList.remove('is-cv-nudging');
+      },280);
+    }
+    return moved;
+  }
   function arrangeDialog(){
-    modal({title:'卡片排列',body:`<div class="cv-arrange-options">${CARD_PRESENTATIONS.map(value=>`<button type="button" data-cv-choice="${value}" aria-pressed="${presentation===value}">${value==='stack'?icon('layers',20):value==='list'?icon('list',20):gridIcon}<span>${presentationLabel(value)}</span>${presentation===value?icon('check',18):''}</button>`).join('')}</div><button type="button" class="cv-open-settings" data-cv-settings>${icon('settings',18)}<span>画布设置</span>${icon('chevron-right',16)}</button>`});
+    const spreadBtn=presentation==='canvas'?`<button type="button" class="cv-open-settings" data-cv-spread>${icon('sparkles',18)}<span>松散避让重叠卡片</span>${icon('chevron-right',16)}</button>`:'';
+    modal({title:'卡片排列',body:`<div class="cv-arrange-options">${CARD_PRESENTATIONS.map(value=>`<button type="button" data-cv-choice="${value}" aria-pressed="${presentation===value}">${value==='stack'?icon('layers',20):value==='list'?icon('list',20):gridIcon}<span>${presentationLabel(value)}</span>${presentation===value?icon('check',18):''}</button>`).join('')}</div>${spreadBtn}<button type="button" class="cv-open-settings" data-cv-settings>${icon('settings',18)}<span>画布设置</span>${icon('chevron-right',16)}</button>`});
     const host=document.querySelector('#modal');
     host.querySelectorAll('[data-cv-choice]').forEach(button=>button.onclick=()=>{ctx.closeModal();selectPresentation(button.dataset.cvChoice);});
+    const spread=host.querySelector('[data-cv-spread]');
+    if(spread)spread.onclick=()=>{
+      ctx.closeModal();
+      const moved=nudgeOverlaps({gap:28,triggerGap:16,keepNonNegative:true,animate:true});
+      if(moved.length){markCustomized();persist();toast(`已松散分开 ${moved.length} 张靠得太近的卡片`);}
+      else toast('当前卡片已彼此错开，无需调整');
+    };
     host.querySelector('[data-cv-settings]').onclick=canvasSettings;
   }
   function openArchives(){
@@ -235,10 +411,17 @@ export function mountCanvas(ctx, collection) {
         document.querySelector('#modal')?.querySelectorAll('[data-archive-space]').forEach(button=>button.onclick=()=>{const id=button.dataset.archiveSpace;ctx.closeModal();ctx.enterCard?.(id);});return;
   }
   function canvasSettings(){
-    modal({title:'画布设置',body:`<label class="cv-setting-switch"><span>网格吸附</span><input type="checkbox" name="snap" ${canvas.snap?'checked':''}></label>`,submitLabel:'保存设置',onSubmit:data=>{
+    const avoidOn=readAvoidOverlapPref();
+    modal({title:'画布设置',body:`<label class="cv-setting-switch"><span>网格吸附</span><input type="checkbox" name="snap" ${canvas.snap?'checked':''}></label><label class="cv-setting-switch"><span>自动避让重叠卡片</span><input type="checkbox" name="avoidOverlap" ${avoidOn?'checked':''}></label>`,submitLabel:'保存设置',onSubmit:data=>{
       if(!alive)return false;
-      const before=canvas.snap;canvas.snap=data.has('snap');markCustomized();
-      try{save();}catch(error){canvas.snap=before;throw error;}
+      const beforeSnap=canvas.snap;
+      const nextAvoid=data.has('avoidOverlap');
+      canvas.snap=data.has('snap');markCustomized();
+      try{save();}catch(error){canvas.snap=beforeSnap;throw error;}
+      writeAvoidOverlapPref(nextAvoid);
+      if(nextAvoid&&presentation==='canvas'){
+        if(nudgeOverlaps({gap:24,triggerGap:0,keepNonNegative:true,animate:true}).length)persist();
+      }
     }});
     if(!collection&&state.spaces.some(space=>space.archived)){
       const button=document.createElement('button');button.type='button';button.className='cv-open-settings';button.textContent='已归档的空间';
@@ -246,9 +429,9 @@ export function mountCanvas(ctx, collection) {
       document.querySelector('#modal .modal-body').append(button);
     }
   }
-  function cardContent(card) {
+  function cardContent(card,d) {
     if(collection?.renderCard)return collection.renderCard(card,dataFor(card));
-    const d=dataFor(card),courseCount=(state.courses||[]).filter(course=>!course.archived).length,taskCount=(state.tasks||[]).filter(t=>!t.done&&!t.archived).length,captureCount=(state.captures||[]).filter(c=>!c.archived).length;
+    const courseCount=(state.courses||[]).filter(course=>!course.archived).length,taskCount=(state.tasks||[]).filter(t=>!t.done&&!t.archived).length,captureCount=(state.captures||[]).filter(c=>!c.archived).length;
     if(card.id.startsWith('block:'))return `<div class="cv-card-copy cb-card-preview"><span class="cv-card-kicker">${esc(customBlockType(d.kind))}</span><h2>${esc(d.title)}</h2>${['checklist','links','table'].includes(d.kind)?`<p class="cv-preview-summary">${esc(customBlockSummary(d))}</p>`:''}</div>${blockCardPreview(d)}`;
     if(card.id==='ai')return `<div class="cv-ai-title"><span class="cv-ai-orbit" aria-hidden="true">${icon('sparkles',29)}</span><div><h2>${esc(d.title)}</h2><p>先聊清楚，再归入你的空间。</p></div></div><div class="cv-ai-host" data-ai-host></div>`;
     if(card.id==='competitions'){
@@ -277,41 +460,96 @@ export function mountCanvas(ctx, collection) {
     return `<div class="cv-card-copy"><span class="cv-card-kicker">${d.type==='course'?'MY CLASSROOM':d.type==='project'?'MY PROJECT':'MY OWN SPACE'}</span><h2>${esc(d.title||'未命名空间')}</h2><p>${esc(d.description||'收藏资料、记录想法，安排属于你的事。')}</p></div>${spaceCardPreview(d,state.tasks)}<div class="cv-custom-art" aria-hidden="true">${safeIcon(d.icon,72)}</div><div class="cv-space-counts"><span>${files} 份文件</span><span>${notes} 篇笔记</span>${tasks?`<span>${tasks} 件待办</span>`:''}</div>`;
   }
 
-  function boxMarkup(){
-    return (boxLayout?.regions||[]).map((region,index)=>{
-      const box=boxes()[index],{id,title,collapsed}=box;
-      return `<div class="cv-topic-box" data-topic-box="${esc(id)}" ${collapsed?'data-collapsed':''}
-        style="left:${region.x}px;top:${region.y}px;width:${region.w}px;height:${region.h}px;--cv-topic-color:${COLORS[parseInt(id.slice(0,8),16)%COLORS.length]}">
-        <div class="cv-topic-box-head">
-          <button type="button" class="cv-topic-box-toggle" data-cv="topic-box-toggle" aria-expanded="${!collapsed}" title="${esc(title)}">
-            ${icon('folder',20)}<span class="cv-topic-box-title">${esc(title)}</span><span class="cv-topic-box-count">${collapsed?`<strong>${region.count}</strong>`:region.count} 张</span>
-            <span class="cv-topic-box-chevron">${icon('chevron-down',16)}</span>
-          </button>
-          <button type="button" class="cv-topic-box-drag" data-cv="topic-box-drag" aria-label="移动${esc(title)}收纳盒" title="拖动或按方向键移动">${dragIcon}</button>
-          <button type="button" class="cv-topic-box-menu" data-cv="topic-box-menu" aria-label="管理${esc(title)}收纳盒" title="管理收纳盒">${icon('more',19)}</button>
-        </div>
-        ${!collapsed&&!region.count?'<p class="cv-topic-box-empty">拖入卡片，或用菜单选择</p>':''}
-      </div>`;
+  function memberInfo(card,topic){
+    const d=dataFor(card),block=card.id.startsWith('block:'),module=presets[card.id];
+    let summary=d.description||d.label||'',meta=module?'工作台模块':'项目空间',progress=null;
+    if(block){
+      summary=customBlockSummary(d);meta=customBlockType(d.kind);
+      const c=d.config||{};
+      if(d.kind==='progress'&&c.target>0)progress=100*c.value/c.target;
+      if(d.kind==='checklist'&&c.items?.length)progress=100*c.items.filter(t=>t.done).length/c.items.length;
+    }else if(!module){
+      const tasks=(state.tasks||[]).filter(t=>t.spaceId===card.id&&!t.archived);
+      const done=tasks.filter(t=>t.done).length;
+      if(tasks.length){
+        meta=`${done} / ${tasks.length} 项完成`;progress=100*done/tasks.length;
+      }else meta=`${(d.notes||[]).filter(n=>!n.archived).length} 篇笔记 · ${(d.files||[]).filter(f=>!f.archived).length} 份文件`;
+    }
+    return {id:card.id,raw:d.title||'未命名卡片',topic,symbol:safeIcon(d.icon,16),
+      summary:String(summary).slice(0,200),meta,progress};
+  }
+  function updateBox(id,patch){
+    return commitBoxes(boxes().map(box=>box.id===id?{...box,...patch}:box));
+  }
+  const decks=collection?null:createBoxView({
+    world,getZoom:()=>canvas.view.zoom,getBox:boxElement,
+    toWorld:(x,y)=>{
+      const r=world.getBoundingClientRect();
+      return {x:(x-r.left)/canvas.view.zoom,y:(y-r.top)/canvas.view.zoom};
+    },
+    openCard:id=>{if(visibleCards().some(card=>card.id===id))ctx.enterCard?.(id);},
+    onTarget:(x,y,source)=>{
+      if(x===null){highlightBox();return;}
+      const hit=document.elementsFromPoint(x,y).find(node=>!node.closest('.cb-deal-layer,.cb-drag-ghost'));
+      const target=hit&&viewport.contains(hit)?hit.closest('[data-topic-box]')?.dataset.topicBox??null:undefined;
+      highlightBox(target===source?null:target);
+      return target;
+    },
+    onExtract:(id,point,target)=>{
+      const card=visibleCards().find(item=>item.id===id);
+      const source=boxes().find(box=>box.cardIds.includes(id));
+      if(!source||!card)return;
+      if(target){
+        const box=boxes().find(item=>item.id===target);
+        if(box&&commitBoxes(setCanvasTopicBoxMembers(boxes(),target,[...box.cardIds,id]))){
+          decks.receive(target,id,point);
+          announce('已放入'+box.title);
+        }
+        return;
+      }
+      const position={x:clamp(Math.round(point.x-card.w/2),-100000,100000),y:clamp(Math.round(point.y-card.h/2),-100000,100000)};
+      const next=setCanvasTopicBoxMembers(boxes(),source.id,source.cardIds.filter(item=>item!==id));
+      if(commitBoxes(next,{card,position})){
+        if(readAvoidOverlapPref()&&nudgeOverlaps({anchorId:card.id,gap:20,triggerGap:0,animate:true}).length)persist();
+        announce('已拖出收纳盒');
+      }
+    },
+    onResize:(id,size,axis)=>{
+      if(!updateBox(id,size))return false;
+      boxElement(id)?.querySelector(`[data-axis="${axis}"]`)?.focus({preventScroll:true});
+      announce(`收纳盒尺寸 ${size.width} × ${size.height}`);
+      return true;
+    }
+  });
+  function renderBoxes(cards,topics){
+    if(!boxLayout)return '';
+    const byId=new Map(cards.map(card=>[card.id,card]));
+    return boxLayout.regions.map((region,i)=>{
+      const box=boxes()[i];
+      const members=box.cardIds.filter(id=>byId.has(id)).map(id=>memberInfo(byId.get(id),topics.get(id)));
+      return boxMarkup(box,region,members,{esc,icon,resizeIcon});
     }).join('');
   }
 
   function drawCards() {
+    decks?.clear();
     stackReady=false;
     itemById.clear();for(const item of collection?.items||homeItems())itemById.set(item.id,item);
     composerCleanup?.();composerCleanup=null;previewCleanup?.();previewCleanup=null;
     const cards=visibleCards();
     const topicsByCard=collection?new Map():homeCanvasCardTopics(state,cards);
     boxLayout=presentation==='canvas'&&boxes().length?layoutCanvasTopicBoxes(cards,boxes()):null;
-    world.innerHTML=boxMarkup()+renderedCards().map((card,index)=>{
-      const d=dataFor(card);
-      const boxId=boxLayout?.memberships.get(card.id);
-      const topic=topicsByCard.get(card.id);
+    if(boxLayout)boxLayout.loose=cards.filter(card=>!boxLayout.memberships.has(card.id));
+    world.innerHTML=renderBoxes(cards,topicsByCard)+renderedCards().map((card,index)=>{
+      const raw=dataFor(card),topic=topicsByCard.get(card.id);
+      const d=topic?{...raw,title:displayTopicTitle(raw.title,topic)}:raw;
       const typeLabel=collection?collectionText('cardLabel',d,'内容卡片'):card.id==='ai'?'智能伙伴':presets[card.id]?'工作台模块':card.id.startsWith('block:')?'自定义方块':'自建空间';
-      return `<article class="cv-card cv-card-${collection?'collection':presets[card.id]?card.id:'custom'} ${card.h<260?'cv-compact':''} ${card.h<330?'cv-short':''}" data-card="${esc(card.id)}"${boxId?` data-topic-box-member="${esc(boxId)}"`:''} style="--card-color:${color(d.color)};--card-fill:${canvasCardFill(d.color)};--card-order:${index};width:${card.w}px;height:${card.h}px;transform:translate(${card.x}px,${card.y}px)" tabindex="0" aria-label="${esc(d.title)}，按Enter打开">
-      <header class="cv-card-head"><span class="cv-space-symbol">${safeIcon(d.icon,20)}</span><span class="cv-stack-title">${esc(d.title)}</span><span class="cv-card-top-label${topic?' cv-topic-label':''}"${topic?` data-topic-anchor="${esc(card.id)}" title="${esc(topic)}"`:''}>${esc(topic??typeLabel)}</span><button type="button" class="cv-drag" data-cv="drag" title="拖动卡片；方向键移动" aria-label="拖动${esc(d.title)}卡片，或使用方向键调整位置">${dragIcon}</button><button type="button" class="cv-card-menu" data-cv="card-menu" title="卡片设置" aria-label="设置${esc(d.title)}卡片">${icon('more',19)}</button></header>
-      <div class="cv-card-body">${cardContent(card)}</div><footer class="cv-card-foot"><span>${esc(collectionText('footLabel',d,card.id==='ai'?'对话 → 确认 → 归档':card.id.startsWith('block:')?'自己定义内容与交互':card.id==='competitions'?'截止 · 清单 · 参赛档案':card.id==='calendar'?'计划 · 标注 · 注意事项':card.id==='ledger'?'按日期记录 · 按项目汇总':card.id==='timetable'?'教学周 · 单双周 · 上课地点':'拖入文件，直接收进这里'))}</span><button type="button" data-cv="enter" aria-label="进入${esc(d.title)}">${esc(collectionText('enterLabel',d,card.id==='ai'?'打开伙伴':card.id.startsWith('block:')?'打开方块':'进入空间'))}${icon('arrow-right',17)}</button></footer>
+      return `<article class="cv-card cv-card-${collection?'collection':presets[card.id]?card.id:'custom'} ${card.h<260?'cv-compact':''} ${card.h<330?'cv-short':''}" data-card="${esc(card.id)}" style="--card-color:${color(d.color)};--card-fill:${canvasCardFill(d.color)};--card-order:${index};width:${card.w}px;height:${card.h}px;transform:translate(${card.x}px,${card.y}px)" tabindex="0" aria-label="${esc(d.title)}，按Enter打开">
+      <header class="cv-card-head"><span class="cv-space-symbol">${safeIcon(d.icon,20)}</span><span class="cv-stack-title">${esc(d.title)}</span><span class="cv-card-top-label${topic?' cv-topic-label':''}"${topic?` data-topic-anchor="${esc(card.id)}" title="${esc(typeLabel+' · '+topic)}"`:''}>${topic?`${esc(typeLabel)}<span class="cv-topic-sep" aria-hidden="true">·</span><b class="cv-topic-chip">${esc(topic)}</b>`:esc(typeLabel)}</span><button type="button" class="cv-drag" data-cv="drag" title="拖动卡片；方向键移动" aria-label="拖动${esc(d.title)}卡片，或使用方向键调整位置">${dragIcon}</button><button type="button" class="cv-card-menu" data-cv="card-menu" title="卡片设置" aria-label="设置${esc(d.title)}卡片">${icon('more',19)}</button></header>
+      <div class="cv-card-body">${cardContent(card,d)}</div><footer class="cv-card-foot"><span>${esc(collectionText('footLabel',d,card.id==='ai'?'对话 → 确认 → 归档':card.id.startsWith('block:')?'自己定义内容与交互':card.id==='competitions'?'截止 · 清单 · 参赛档案':card.id==='calendar'?'计划 · 标注 · 注意事项':card.id==='ledger'?'按日期记录 · 按项目汇总':card.id==='timetable'?'教学周 · 单双周 · 上课地点':'拖入文件，直接收进这里'))}</span><button type="button" data-cv="enter" aria-label="进入${esc(d.title)}">${esc(collectionText('enterLabel',d,card.id==='ai'?'打开伙伴':card.id.startsWith('block:')?'打开方块':'进入空间'))}${icon('arrow-right',17)}</button></footer>
       <button class="cv-resize" type="button" data-cv="resize" title="拖动调整大小；方向键微调" aria-label="调整${esc(d.title)}卡片大小">${resizeIcon}</button><div class="cv-drop-overlay">${icon('upload',34)}<strong>松手，放入${esc(d.title)}</strong><span>文件保存在本机</span></div></article>`;
     }).join('');
+    decks?.refresh();
     cardElements.clear();for(const element of world.querySelectorAll('[data-card]'))cardElements.set(element.dataset.card,element);
     const host=world.querySelector('[data-ai-host]');
     if(host&&ctx.mountAIComposer)composerCleanup=ctx.mountAIComposer(host);
@@ -329,6 +567,7 @@ export function mountCanvas(ctx, collection) {
   function applyView() {
     if(!alive)return;
     const v=canvas.view,free=presentation==='canvas',stack=presentation==='stack',grid=presentation.startsWith('grid-');
+    if(!collection)world.classList.toggle('cb-overview',free&&v.zoom<.72);
     world.style.transform=free?`translate(${v.x}px,${v.y}px) scale(${v.zoom})`:'';
     viewport.style.setProperty('--dot-size',`${32*v.zoom}px`);
     viewport.style.setProperty('--dot-x',`${v.x}px`);
@@ -338,6 +577,7 @@ export function mountCanvas(ctx, collection) {
     section.classList.toggle('is-grid-mode',grid);
     section.classList.toggle('is-stack-mode',stack);
     if(createBoxButton)createBoxButton.hidden=!free;
+    if(syncBoxButton)syncBoxButton.hidden=!free;
     if(locateBoxButton)locateBoxButton.hidden=!free||!boxes().length;
     viewport.classList.toggle('is-list',presentation==='list'||grid);
     viewport.classList.toggle('is-grid',grid);
@@ -438,6 +678,55 @@ export function mountCanvas(ctx, collection) {
   function focusBox(id,action){
     boxElement(id)?.querySelector(`[data-cv="${action}"]`)?.focus({preventScroll:true});
   }
+  function syncBoxes(){
+    const cards=visibleCards();
+    const assignments=state.workspaceTopics?.assignments||[];
+    const before=JSON.stringify([boxes(),assignments,cards.map(c=>c.id)]);
+    let plan;
+    try{plan=planTopicBoxes(cards,boxes(),assignments);}
+    catch(error){toast(error.message);return;}
+    if(!plan.changes.length){
+      toast(assignments.some(a=>a.topic)?'收纳盒已同步，手动收纳的卡片保持原位。':'请先在「按主题查看」中确认卡片归类。');
+      return;
+    }
+    const byId=new Map(cards.map(card=>[card.id,dataFor(card).title]));
+    const list=plan.changes.map(({title,added,removed,created})=>
+      `<li><strong>${esc(title)}</strong><small>${created?'新建':'更新'}</small>
+       ${[added,removed].map((ids,i)=>ids.length?`<p>${i?'移出':'收进'} ${ids.length} 张 · ${esc(ids.map(id=>displayTopicTitle(byId.get(id),title)).join('、'))}</p>`:'').join('')}</li>`).join('');
+    modal({title:'按已确认主题同步收纳盒',rememberDraft:false,submitLabel:'确认同步',
+      body:`<p class="muted small">保留手工收纳的卡片及已有盒子的摆位。已归类的散卡将按下方清单入盒，包括之前取出的卡片。</p><ul class="cb-changes">${list}</ul>`,
+      onSubmit:()=>{
+        if(!alive||JSON.stringify([boxes(),state.workspaceTopics?.assignments||[],visibleCards().map(c=>c.id)])!==before){
+          toast('画布或归类已变更，请重新预览。');return false;
+        }
+        if(!commitBoxes(plan.next))return false;
+        ctx.closeModal();
+        const changed=new Set(plan.changes.map(item=>item.id));
+        const regions=boxLayout.regions.filter(r=>changed.has(r.id));
+        focusRegions(regions);
+        announce(`已同步 ${regions.length} 个收纳盒`);
+        return false;
+      }
+    });
+  }
+  let flight=null;
+  function focusRegions(regions){
+    const start=world.style.transform;
+    canvas.view=fitCanvasView(canvasBounds(regions),viewport.clientWidth,viewport.clientHeight);
+    applyView();delayedSave();
+    flight?.cancel();
+    if(!reducedMotion.matches&&world.animate)flight=world.animate([{transform:start},{transform:world.style.transform}],
+      {duration:460,easing:'cubic-bezier(.22,1,.36,1)'});
+  }
+  function locateBox(id){
+    const region=boxLayout?.regions.find(item=>item.id===id),box=boxes().find(item=>item.id===id);
+    if(!region||!box)return;
+    world.querySelector('.is-topic-box-located')?.classList.remove('is-topic-box-located');
+    boxElement(id)?.classList.add('is-topic-box-located');
+    focusRegions([region]);
+    focusBox(id,'topic-box-toggle');
+    announce(`已定位到${box.title}`);
+  }
   function openBoxDirectory(){
     if(!boxLayout?.regions.length)return;
     const body=`<ul class="cv-topic-box-directory">${boxLayout.regions.map((region,index)=>{
@@ -447,16 +736,7 @@ export function mountCanvas(ctx, collection) {
     modal({title:'定位收纳盒',body,rememberDraft:false});
     document.querySelector('#modal .cv-topic-box-directory')?.addEventListener('click',event=>{
       const id=event.target.closest('[data-cv-locate-box]')?.dataset.cvLocateBox;
-      const box=boxes().find(item=>item.id===id);
-      const region=boxLayout?.regions.find(item=>item.id===id);
-      if(!box||!region)return;
-      ctx.closeModal();
-      world.querySelector('.is-topic-box-located')?.classList.remove('is-topic-box-located');
-      boxElement(id)?.classList.add('is-topic-box-located');
-      canvas.view=fitCanvasView({...region,h:TOPIC_BOX_HEADER},viewport.clientWidth,viewport.clientHeight);
-      applyView();delayedSave();
-      focusBox(id,'topic-box-toggle');
-      announce(`已定位到${box.title}`);
+      if(id){ctx.closeModal();locateBox(id);}
     });
   }
   function commitBoxes(next,{card,position}={}){
@@ -482,46 +762,60 @@ export function mountCanvas(ctx, collection) {
     const {x,y,zoom}=canvas.view;
     const left=clamp((20-x)/zoom,-100000,100000),top=clamp((20-y)/zoom,-100000,100000);
     const width=Math.max(0,(viewport.clientWidth-40)/zoom-TOPIC_BOX_WIDTH);
-    const height=Math.max(0,(viewport.clientHeight-40)/zoom-TOPIC_BOX_HEADER-38);
+    const height=Math.max(0,(viewport.clientHeight-40)/zoom-TOPIC_BOX_HEIGHT);
     const occupied=[...renderedCards().filter(card=>!boxLayout?.memberships.has(card.id)),...(boxLayout?.regions||[])];
     for(const row of [0,.25,.5,.75,1]){
       for(const column of [0,.25,.5,.75,1]){
         const x=clamp(Math.round(left+column*width),-100000,100000),y=clamp(Math.round(top+row*height),-100000,100000);
         if(!occupied.some(item=>x<item.x+item.w+12&&x+TOPIC_BOX_WIDTH+12>item.x&&
-          y<item.y+item.h+12&&y+TOPIC_BOX_HEADER+50>item.y))return {x,y};
+          y<item.y+item.h+12&&y+TOPIC_BOX_HEIGHT+12>item.y))return {x,y};
       }
     }
     return {x:Math.round(left),y:Math.round(top)};
   }
   function openBoxEditor(box){
     if(!box&&boxes().length>=MAX_CANVAS_TOPIC_BOXES){toast('收纳盒数量已达上限。');return;}
-    const candidates=box?visibleCards().filter(card=>isCanvasTopicBoxCardId(card.id)):[];
-    const selection=box?`<p class="muted small">勾选要收进盒子的卡片，取消勾选会放回原位置。</p>
+    const candidates=visibleCards().filter(card=>isCanvasTopicBoxCardId(card.id));
+    const topicsByCard=homeCanvasCardTopics(state,candidates);
+    const selection=candidates.length?`<p class="muted small">${box?'勾选要收进盒子的卡片，取消勾选会放回原位置。':'可立即勾选要装入盒子的卡片，也可以先建空盒稍后拖入。'}</p>
       <fieldset class="cv-topic-box-options"><legend>选择卡片</legend>${candidates.map(card=>{
-        const owner=boxes().find(item=>item.id!==box.id&&item.cardIds.includes(card.id));
-        return `<label class="cv-topic-box-option"><input type="checkbox" name="members" value="${esc(card.id)}" ${box.cardIds.includes(card.id)?'checked':''}><span>${esc(dataFor(card).title)}</span>${owner?`<small>在 ${esc(owner.title)}</small>`:''}</label>`;
-      }).join('')}</fieldset><button type="button" class="btn" data-cv-remove-topic-box>移除收纳盒</button>`:'';
+        const owner=boxes().find(item=>item.id!==box?.id&&item.cardIds.includes(card.id));
+        const cardTopic=topicsByCard.get(card.id);
+        const meta=[cardTopic?`主题：${cardTopic}`:'',owner?`在 ${owner.title}`:''].filter(Boolean).join(' · ');
+        return `<label class="cv-topic-box-option"><input type="checkbox" name="members" value="${esc(card.id)}" ${box?.cardIds.includes(card.id)?'checked':''}><span>${esc(dataFor(card).title)}</span>${meta?`<small>${esc(meta)}</small>`:''}</label>`;
+      }).join('')}</fieldset>`:'';
+    const removeAction=box?'<div class="cv-topic-box-danger"><button type="button" class="btn" data-cv-remove-topic-box>移除收纳盒</button></div>':'';
     const topicNames=[...new Set((state.workspaceTopics?.assignments||[]).map(item=>item.topic).filter(Boolean))];
     modal({title:box?'管理收纳盒':'新建收纳盒',submitLabel:box?'保存':'创建',rememberDraft:false,
-      body:`<label class="field">盒子名称<input name="title" maxlength="${TOPIC_NAME_LIMIT}" required autocomplete="off" list="cv-box-topics" value="${esc(box?.title||'')}"></label>
-      <datalist id="cv-box-topics">${topicNames.map(topic=>`<option value="${esc(topic)}"></option>`).join('')}</datalist>${selection}`,
+      body:`<label class="field">盒子名称<input name="title" maxlength="${TOPIC_NAME_LIMIT}" required autocomplete="off" placeholder="如：校园创作展" list="cv-box-topics" value="${esc(box?.title||'')}"></label>
+      <datalist id="cv-box-topics">${topicNames.map(topic=>`<option value="${esc(topic)}"></option>`).join('')}</datalist>${selection}${removeAction}`,
       onSubmit:form=>{
         const name=String(form.get('title')||'').trim();
         if(!name){toast('请填写盒子名称。');return false;}
         const title=normalizeTopicName(name);
+        const visibleIds=new Set(candidates.map(card=>card.id));
+        const selected=[...new Set(form.getAll('members').filter(id=>visibleIds.has(id)))];
         if(!box){
           const id=crypto.randomUUID();
-          if(!commitBoxes([...boxes(),{id,title,...initialBoxPosition(),collapsed:false,cardIds:[]}]))return false;
+          const created=[...boxes(),{id,title,...initialBoxPosition(),collapsed:false,cardIds:[]}];
+          const next=selected.length?setCanvasTopicBoxMembers(created,id,selected):created;
+          if(!commitBoxes(next))return false;
           ctx.closeModal();focusBox(id,'topic-box-toggle');return false;
         }
-        const visibleIds=new Set(candidates.map(card=>card.id));
-        const selected=new Set(form.getAll('members').filter(id=>visibleIds.has(id)));
-        const cardIds=box.cardIds.filter(id=>!visibleIds.has(id)||selected.has(id));
+        const selectedSet=new Set(selected);
+        const cardIds=box.cardIds.filter(id=>!visibleIds.has(id)||selectedSet.has(id));
         for(const id of selected)if(!cardIds.includes(id))cardIds.push(id);
         const next=setCanvasTopicBoxMembers(boxes(),box.id,cardIds).map(item=>item.id===box.id?{...item,title}:item);
         if(!commitBoxes(next))return false;
         ctx.closeModal();focusBox(box.id,'topic-box-menu');return false;
       }});
+    const titleInput=document.querySelector('#modal input[name="title"]');
+    const submitBtn=document.querySelector('#modal button[type="submit"]');
+    if(titleInput&&submitBtn){
+      const syncSubmit=()=>{submitBtn.disabled=!titleInput.value.trim();};
+      syncSubmit();
+      titleInput.addEventListener('input',syncSubmit);
+    }
     document.querySelector('#modal [data-cv-remove-topic-box]')?.addEventListener('click',()=>{
       if(commitBoxes(boxes().filter(item=>item.id!==box.id))){ctx.closeModal();createBoxButton.focus();announce('收纳盒已移除，卡片已放回原位置');}
     });
@@ -550,31 +844,32 @@ export function mountCanvas(ctx, collection) {
     const {card}=gesture;
     if(!boxLayout||!isCanvasTopicBoxCardId(card.id))return;
     gesture.type='box-card';
-    gesture.sourceBox=boxLayout.memberships.get(card.id);
-    gesture.position=boxLayout.positions.get(card.id)||{x:card.x,y:card.y};
+    gesture.position={x:card.x,y:card.y};
     viewport.classList.add('is-topic-box-dragging');
     gesture.el.classList.add('is-topic-box-dragging');
   }
   function previewBoxMove(gesture,position){
-    const {box,el}=gesture,dx=position.x-box.x,dy=position.y-box.y;
+    const {el}=gesture;
     el.style.left=`${position.x}px`;el.style.top=`${position.y}px`;
-    for(const id of box.cardIds){
-      const member=cardEl(id),point=boxLayout.positions.get(id);
-      if(member&&point)member.style.transform=`translate(${point.x+dx}px,${point.y+dy}px)`;
-    }
   }
   function finishBoxCardMove(gesture,event,targetId){
     if(targetId===undefined)return;
-    const {card,sourceBox}=gesture;
+    const {card}=gesture;
     if(targetId!==null){
       const box=boxes().find(item=>item.id===targetId);
-      if(!box||box.id===sourceBox)return;
-      if(commitBoxes(setCanvasTopicBoxMembers(boxes(),box.id,[...box.cardIds,card.id])))announce(`已放入${box.title}`);
+      if(!box)return;
+      const point=movedPosition(gesture,event);
+      if(commitBoxes(setCanvasTopicBoxMembers(boxes(),box.id,[...box.cardIds,card.id]))){
+        decks.receive(box.id,card.id,{x:point.x+card.w/2,y:point.y+card.h/2});
+        announce(`已放入${box.title}`);
+      }
       return;
     }
     const position=movedPosition(gesture,event);
-    const next=sourceBox?boxes().map(box=>box.id===sourceBox?{...box,cardIds:box.cardIds.filter(id=>id!==card.id)}:box):boxes();
-    if(commitBoxes(next,{card,position}))announce(sourceBox?'已拖出收纳盒':'卡片位置已保存');
+    if(commitBoxes(boxes(),{card,position})){
+      if(readAvoidOverlapPref()&&nudgeOverlaps({anchorId:card.id,gap:20,triggerGap:0,animate:true}).length)persist();
+      announce('卡片位置已保存');
+    }
   }
   function cardSettings(card) {
     const d=dataFor(card),minWidth=card.id==='ai'?390:220,minHeight=card.id==='ai'?350:220;
@@ -598,6 +893,7 @@ export function mountCanvas(ctx, collection) {
 
   function onClick(event) {
     if(event.detail&&Date.now()<suppressClickUntil&&event.target.closest('.cv-viewport')){event.preventDefault();event.stopPropagation();return;}
+    if(decks?.click(event))return;
     const button=event.target.closest('[data-cv]');
     const stackCard=event.target.closest('[data-card]');
     if(presentation==='stack'&&stackCard&&!stackCard.classList.contains('is-stack-focused')){selectStack(visibleCards().findIndex(c=>c.id===stackCard.dataset.card));return;}
@@ -607,8 +903,15 @@ export function mountCanvas(ctx, collection) {
       if(action==='fullscreen')return fullscreen.toggle();
       if(action==='arrange')return arrangeDialog();
       if(action==='topic-box-create')return openBoxEditor();
+      if(action==='topic-box-sync')return syncBoxes();
       if(action==='topic-box-directory')return openBoxDirectory();
       const box=boxes().find(item=>item.id===button.closest('[data-topic-box]')?.dataset.topicBox);
+      if(action==='box-layout'&&box)return boxLayoutDialog(ctx,box,patch=>{
+        const transition=decks.capture(box.id);
+        if(!updateBox(box.id,patch))return false;
+        transition?.();
+        focusBox(box.id,'box-layout');return true;
+      },()=>openBoxEditor(box));
       if(action==='topic-box-toggle'&&box)return toggleBox(box);
       if(action==='topic-box-menu'&&box)return openBoxEditor(box);
       if(CARD_PRESENTATIONS.includes(action))return selectPresentation(action);
@@ -642,6 +945,8 @@ export function mountCanvas(ctx, collection) {
     }
     if(presentation!=='canvas')return;
     if(event.button!==0&&event.button!==1)return;
+    flight?.cancel();
+    if(!interaction&&!spaceHeld&&decks?.begin(event))return;
     if(!interaction&&event.isPrimary!==false&&event.button===0)suppressClickUntil=0;
     if(event.target.closest('input,textarea,select,[contenteditable="true"],[data-ai-host]')&&!spaceHeld&&event.button!==1)return;
     const cardElement=event.target.closest('[data-card]'),action=event.target.closest('[data-cv]')?.dataset.cv;
@@ -698,10 +1003,15 @@ export function mountCanvas(ctx, collection) {
     const dx=event.clientX-i.x,dy=event.clientY-i.y;
     i.lastX=event.clientX;i.lastY=event.clientY;
     if(i.type==='press'){
-      // An early swipe moves the viewport; a stationary hold picks up the card.
+      // Touch swipes pan the canvas. With boxes present, mouse drags can drop directly.
       if(Math.hypot(dx,dy)<8)return;
-      clearTimeout(i.timer);i.el.classList.remove('is-pressing');i.type='pan';
-      viewport.classList.add('is-panning');
+      clearTimeout(i.timer);i.el.classList.remove('is-pressing');
+      if(boxLayout&&event.pointerType==='mouse'&&isCanvasTopicBoxCardId(i.card.id)){
+        startCardMove(i);
+        i.el.classList.add('is-positioned');viewport.classList.add('is-positioning');
+      }else{
+        i.type='pan';viewport.classList.add('is-panning');
+      }
     }
     if(Math.hypot(dx,dy)<4&&!i.moved)return;
     i.moved=true;suppressClickUntil=Date.now()+350;
@@ -711,7 +1021,7 @@ export function mountCanvas(ctx, collection) {
       const position=movedPosition(i,event);
       i.el.style.transform=`translate(${position.x}px,${position.y}px)`;
       const targetId=dropBoxAt(event,i.el);
-      highlightBox(targetId===i.sourceBox?null:targetId);
+      highlightBox(targetId);
     }
     else if(i.type==='move'){
       const snap=value=>canvas.snap?Math.round(value/16)*16:value;
@@ -748,11 +1058,15 @@ export function mountCanvas(ctx, collection) {
       else {canvas.view={...i.view};applyView();}
     }
     else if(i.moved){
+      let nudgedCount=0;
       if((i.type==='move'||i.type==='resize')&&i.card){
         const index=canvas.cards.indexOf(i.card);if(index>=0){canvas.cards.splice(index,1);canvas.cards.push(i.card);}
         if(i.el?.isConnected)world.append(i.el);
+        if(readAvoidOverlapPref())nudgedCount=nudgeOverlaps({anchorId:i.card.id,gap:20,triggerGap:0,animate:true}).length;
       }
-      markCustomized();const saved=persist();announce(saved?(i.type==='move'?'卡片位置已保存':i.type==='resize'?'卡片大小已保存':'视野已保存'):'暂未保存，请处理保存提示');
+      markCustomized();const saved=persist();
+      const baseMsg=i.type==='move'?'卡片位置已保存':i.type==='resize'?'卡片大小已保存':'视野已保存';
+      announce(saved?(nudgedCount?`${baseMsg}，已自动避让重叠卡片`:baseMsg):'暂未保存，请处理保存提示');
     }
     if(i.moved||i.held||i.type==='press')suppressClickUntil=Date.now()+350;
     i.el?.classList.remove('is-positioned','is-pressing','is-longpress-lifted');viewport.classList.remove('is-panning','is-positioning');interaction=null;
@@ -772,6 +1086,8 @@ export function mountCanvas(ctx, collection) {
   }
   function wheel(event) {
     if(presentation!=='canvas'||event.target.closest('textarea,[data-ai-host]'))return;
+    flight?.cancel();
+    if(decks?.wheel(event))return;
     event.preventDefault();
     if(['move-box','box-card'].includes(interaction?.type))return;
     const r=viewport.getBoundingClientRect(),unit=event.deltaMode===1?16:event.deltaMode===2?r.height:1;
@@ -781,6 +1097,7 @@ export function mountCanvas(ctx, collection) {
   }
   function keydown(event) {
     if(event.target.closest('input,textarea,select,[contenteditable="true"]')||document.querySelector('dialog[open]'))return;
+    if(decks?.keydown(event))return;
     if(presentation==='stack'){
       if(event.target===stackPointer&&['ArrowUp','ArrowDown','Home','End'].includes(event.key)){
         event.preventDefault();canvas.stackPointer=normalizeStackPointer(event.key==='Home'?0:event.key==='End'?1:canvas.stackPointer+(event.key==='ArrowUp'?-.04:.04));markCustomized();persist();requestStackPaint();return;
@@ -812,16 +1129,17 @@ export function mountCanvas(ctx, collection) {
     if(presentation==='canvas'&&event.target===viewport&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();canvas.view.x+=event.key==='ArrowRight'?-60:event.key==='ArrowLeft'?60:0;canvas.view.y+=event.key==='ArrowDown'?-60:event.key==='ArrowUp'?60:0;applyView();delayedSave();}
   }
   function keyup(event) {if(event.code==='Space'){spaceHeld=false;viewport.classList.remove('can-pan');}}
-  function blur(){spaceHeld=false;viewport.classList.remove('can-pan');if(interaction)finish({type:'pointercancel',pointerId:interaction.id});if(stackDrag)finishStackPointer({type:'pointercancel',pointerId:stackDrag.id});pointers.clear();}
+  function blur(){decks?.cancel();spaceHeld=false;viewport.classList.remove('can-pan');if(interaction)finish({type:'pointercancel',pointerId:interaction.id});if(stackDrag)finishStackPointer({type:'pointercancel',pointerId:stackDrag.id});pointers.clear();}
   function lostCapture(event){if(stackDrag?.id===event.pointerId)finishStackPointer({type:'pointercancel',pointerId:event.pointerId});if(interaction?.id===event.pointerId||interaction?.type==='pinch')finish({type:'pointercancel',pointerId:event.pointerId});}
   function stackFocusIn(event){if(presentation==='stack'&&Date.now()-lastStackPointer>600&&event.target.matches('.cv-card'))selectStack(visibleCards().findIndex(c=>c.id===event.target.dataset.card));}
-  function contextMenu(event){if(presentation==='canvas'&&event.target.closest('[data-card]')&&!event.target.closest('input,textarea,select,[contenteditable="true"],[data-ai-host]'))event.preventDefault();}
+  function contextMenu(event){if(presentation==='canvas'&&event.target.closest('[data-card],[data-box-card]')&&!event.target.closest('input,textarea,select,[contenteditable="true"],[data-ai-host]'))event.preventDefault();}
   function fileDrag(event) {
     if(collection?.canDrop===false)return;
     if(![...(event.dataTransfer?.types||[])].includes('Files'))return;
     event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='copy';
-    const el=event.target.closest('[data-card]');
-    if(!collection&&(['ledger','timetable','calendar','competitions'].includes(el?.dataset.card)||el?.dataset.card?.startsWith('block:'))){if(event.dataTransfer)event.dataTransfer.dropEffect='none';return;}
+    const el=event.target.closest('[data-card],[data-box-card]');
+    const id=el?.dataset.card??el?.dataset.boxCard;
+    if(!collection&&(['ledger','timetable','calendar','competitions'].includes(id)||id?.startsWith('block:'))){if(event.dataTransfer)event.dataTransfer.dropEffect='none';return;}
     if(event.type==='dragenter'&&el){dragDepth.set(el,(dragDepth.get(el)||0)+1);el.classList.add('is-drop-target');}
     if(event.type==='dragleave'&&el){const depth=(dragDepth.get(el)||1)-1;dragDepth.set(el,depth);if(depth<=0)el.classList.remove('is-drop-target');}
   }
@@ -830,15 +1148,19 @@ export function mountCanvas(ctx, collection) {
     const files=Array.from(event.dataTransfer?.files||[]);if(!files.length)return;
     event.preventDefault();event.stopPropagation();
     world.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));dragDepth.clear();
-    const el=event.target.closest('[data-card]');
+    const el=event.target.closest('[data-card],[data-box-card]');
     if(!el){toast('请把文件拖到对应的空间卡片上。');return;}
     if(el.classList.contains('is-uploading')){toast('文件正在保存，请稍候。');return;}
     el.classList.add('is-uploading');
-    try{await ctx.dropOnCard?.(el.dataset.card,files);}catch(error){toast(error.message||'文件未保存，请重试。');}finally{el.classList.remove('is-uploading');}
+    try{await ctx.dropOnCard?.(el.dataset.card??el.dataset.boxCard,files);}catch(error){toast(error.message||'文件未保存，请重试。');}finally{el.classList.remove('is-uploading');}
   }
 
   drawCards();
-  if(ctx.fitOnMount&&presentation==='canvas'){fitAll();canvas.initialized=true;persist();}
+  if(presentation==='canvas'&&readAvoidOverlapPref()&&nudgeOverlaps({gap:24,triggerGap:0,keepNonNegative:true,animate:false}).length){
+    persist();
+  }
+  if(pendingBox&&boxElement(pendingBox))locateBox(pendingBox);
+  else if(ctx.fitOnMount&&presentation==='canvas'){fitAll();canvas.initialized=true;persist();}
   else if(!canvas.initialized){homeView(true);canvas.initialized=true;persist();}
   else if(addedCard&&presentation==='canvas'&&visibleCards().some(card=>card.id===addedCard.id)){
     const card=canvas.cards.find(card=>card.id===addedCard.id),bounds=viewport.getBoundingClientRect();
@@ -867,10 +1189,10 @@ export function mountCanvas(ctx, collection) {
   window.addEventListener('blur',blur);
   viewport.addEventListener('dragenter',fileDrag);viewport.addEventListener('dragover',fileDrag);viewport.addEventListener('dragleave',fileDrag);viewport.addEventListener('drop',drop);
   const dispose=()=>{
-    fullscreen.destroy();
+    flight?.cancel();decks?.destroy();fullscreen.destroy();
     if(stackDrag)finishStackPointer({type:'pointercancel',pointerId:stackDrag.id});
     if(interaction)finish({type:'pointercancel',pointerId:interaction.id});
-    if(saveTimer){clearTimeout(saveTimer);persist();}alive=false;cancelAnimationFrame(raf);cancelAnimationFrame(stackRaf);clearTimeout(section._cvStatusTimer);resizeObserver.disconnect();composerCleanup?.();previewCleanup?.();pointers.clear();
+    if(saveTimer){clearTimeout(saveTimer);persist();}alive=false;clearTimeout(nudgeTimer);cancelAnimationFrame(raf);cancelAnimationFrame(stackRaf);clearTimeout(section._cvStatusTimer);resizeObserver.disconnect();composerCleanup?.();previewCleanup?.();pointers.clear();
     stackScroll.removeEventListener('scroll',requestStackPaint);section.removeEventListener('focusin',stackFocusIn);
     section.removeEventListener('click',onClick);viewport.removeEventListener('pointerdown',begin);viewport.removeEventListener('pointermove',move);viewport.removeEventListener('pointerup',finish);viewport.removeEventListener('pointercancel',finish);viewport.removeEventListener('wheel',wheel);section.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);
     viewport.removeEventListener('dragenter',fileDrag);viewport.removeEventListener('dragover',fileDrag);viewport.removeEventListener('dragleave',fileDrag);viewport.removeEventListener('drop',drop);

@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import {createDreamEmitter,createDreamPlayback} from '../src/dream-flow.js';
 import {placeDreamThought} from '../src/dream-layout.js';
 import {createDreamMotion} from '../src/dream-motion.js';
+import {createColliderState,assignColliderSlot,clearColliderSlot,pickBlindboxPair,synthesizeCollisionResults,buildCommitPayload} from '../src/dream-collider-model.js';
 
 // Execute the actual mounted view with deterministic browser event/timer surfaces.
 // Fullscreen is a lifecycle stub; its browser behaviour has its own test suite.
@@ -86,12 +87,12 @@ function harness({items=fixtures(),reduced=false,width=1000,height=600}={}){
   }
   // Selectors represent the fixed view shell; scene children follow actual output HTML.
   const selectors=new Map(),root=new Element('root'),surface=new Element('surface',root);
-  const scene=new Element('scene',surface),dialog=new Element('dialog',surface),detail=new Element('detail',dialog),search=new Element('search',surface),detailClose=new Element('close',detail);
+  const scene=new Element('scene',surface),dialog=new Element('dialog',surface),detail=new Element('detail',dialog),search=new Element('search',surface),detailClose=new Element('close',detail),colliderHost=new Element('collider',surface);
   surface.clientWidth=width;scene.clientWidth=width;scene.clientHeight=height;
   detailClose.dataset.dream='close';
-  for(const [selector,node] of [['.dream-surface',surface],['.dream-scene',scene],['.dream-dialog',dialog],['.dream-detail',detail],['.dream-search input',search]])selectors.set(selector,node);
+  for(const [selector,node] of [['.dream-surface',surface],['.dream-scene',scene],['.dream-dialog',dialog],['.dream-detail',detail],['.dream-search input',search],['[data-dream-collider]',colliderHost]])selectors.set(selector,node);
   for(const name of ['count','motion-note','empty','sky-note','current'])selectors.set(`.dream-${name}`,new Element(name,surface));
-  const buttons=new Map();for(const action of ['exit','pause','fullscreen','create','next','clear','close','edit','archive','download']){const node=new Element(action,surface);node.dataset.dream=action;buttons.set(action,node);selectors.set(`[data-dream="${action}"]`,node);}
+  const buttons=new Map();for(const action of ['collider','exit','pause','fullscreen','create','next','clear','close','edit','archive','download']){const node=new Element(action,surface);node.dataset.dream=action;buttons.set(action,node);selectors.set(`[data-dream="${action}"]`,node);}
   const body=new Element('body'),modal=new Element('modal'),ai=new Element('ai');ai.hidden=true;document.activeElement=body;document.hidden=false;
   document.querySelector=()=>modal.open||!ai.hidden?modal:null;
   document.querySelectorAll=()=>[modal,ai];
@@ -111,6 +112,7 @@ function harness({items=fixtures(),reduced=false,width=1000,height=600}={}){
     placeDreamThought:options=>placeDreamThought({...options,random:math.random}),
     createDreamMotion:options=>createDreamMotion({...options,random:math.random}),
     createDreamPlayback:options=>createDreamPlayback({...options,setTimer:time.setTimer,clearTimer:time.clearTimer}),
+    createColliderState,assignColliderSlot,clearColliderSlot,pickBlindboxPair,synthesizeCollisionResults,buildCommitPayload,
     mountSurfaceFullscreen:()=>({toggle(){},destroy(){fullscreenDestroyed++;}}),
   });
   vm.runInContext(`${viewSource}\nglobalThis.mountDream=mountDream;`,context);

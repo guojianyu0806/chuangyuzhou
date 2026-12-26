@@ -1,0 +1,1121 @@
+/* 创宇宙 · 三维主题图。尺寸按实际舞台容器变化，和侧栏是否展开无关。 */
+.wt3d[hidden], .wt3d [hidden], .wt3d-toggle[hidden] { display: none !important; }
+.wt3d-toggle[aria-pressed="true"] {
+  background: #efeaff;
+  color: #5c3bbc;
+  border-color: #cdbdfa;
+}
+.wt3d {
+  --wt3d-ease: cubic-bezier(.22,1,.36,1);
+  --wt3d-spring: cubic-bezier(.34,1.3,.64,1);
+  --wt3d-stage-h: clamp(448px, 63dvh, 674px);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  container: topic-panel / inline-size;
+}
+.wt3d-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 3px 2px 0;
+}
+.wt3d-head h2 { margin: 0; color: var(--ink,#252345); font-size: 16px; font-weight: 680; }
+.wt3d-head p { margin: 0; color: var(--muted,#686584); font-size: 12px; line-height: 1.6; }
+.wt-page:has(.wt3d-ag-root:not([hidden])) .wt-hint { display: none; }
+.wt3d:has(.wt3d-fallback:not([hidden])) .wt3d-head p { display: none; }
+.wt3d button { font-family: var(--font); }
+.wt3d-ag-rail-counter strong { font-family: "Microsoft YaHei UI","PingFang SC",sans-serif; }
+.wt3d-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(232px,23cqi,278px);
+  gap: 12px;
+  min-width: 0;
+}
+.wt3d-stage {
+  --sky: #f4f2ff;
+  --ink-3d: #29234f;
+  --quiet: #655e85;
+  --accent-3d: #6741c7;
+  --edge: #7868b72e;
+  --glass: #fbfaff94;
+  --tint: #ece6ff99;
+  --active: #fff;
+  --glint: #ffffffed;
+  --shade: #42338419;
+  --aura: radial-gradient(ellipse 56% 69% at 36% 49%,#e1d6ff91,transparent 77%),
+          radial-gradient(ellipse 56% 62% at 82% 31%,#c7efff9c,transparent 79%),
+          radial-gradient(ellipse 58% 50% at 72% 88%,#fbe2ff96,transparent 80%),
+          linear-gradient(147deg,#fcfbff,#ecebff 61%,#f2fbff);
+  position: relative;
+  container: star-stage / inline-size;
+  min-width: 0;
+  height: var(--wt3d-stage-h);
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--sky);
+  background-image: var(--aura);
+  box-shadow: inset 0 1px 0 var(--glint),0 8px 30px #3025670a;
+  color: var(--ink-3d);
+  font-variant-numeric: tabular-nums;
+  color-scheme: light;
+}
+.wt3d-stage[data-wt3d-theme="dark"],
+html[data-theme="dark"] .wt3d-stage:not([data-wt3d-theme]) {
+  --sky: #0b0c25;
+  --ink-3d: #f5f3ff;
+  --quiet: #c7c3e8;
+  --accent-3d: #c0aeff;
+  --edge: #cfcffd33;
+  --glass: #191a3c9c;
+  --tint: #8787f525;
+  --active: #564990c7;
+  --glint: #ffffff22;
+  --shade: #03051e66;
+  --aura: radial-gradient(ellipse 48% 63% at 38% 48%,#563dac59,transparent 80%),
+          radial-gradient(ellipse 52% 55% at 91% 68%,#10598261,transparent 79%),
+          radial-gradient(ellipse 39% 64% at 5% 96%,#532a744f,transparent 78%),
+          linear-gradient(158deg,#101130,#0d0e29 58%,#080c24);
+  color-scheme: dark;
+}
+.wt3d-ag-root, .wt3d-ag-overlay, .wt3d-ag-canvas, .wt3d-ag-signs {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+}
+.wt3d-ag-root { cursor: grab; touch-action: none; }
+.wt3d-ag-root.has-hit { cursor: pointer; }
+.wt3d-ag-root.is-dragging { cursor: grabbing; user-select: none; }
+.wt3d-ag-canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
+.wt3d-ag-overlay {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  grid-template-columns: minmax(0,1fr);
+  padding: 14px 16px 60px;
+  pointer-events: none;
+}
+.wt3d-stage :is(button,label,input) { pointer-events: auto; }
+.wt3d-stage button { color: inherit; cursor: pointer; min-width: 0; }
+.wt3d-stage button:disabled { opacity: .38; cursor: default; }
+.wt3d-stage :focus-visible { outline: 2px solid var(--accent-3d); outline-offset: 2px; }
+.wt3d-stage .wt3d-ag-root:focus-visible { outline-offset: -3px; border-radius: inherit; }
+.wt3d-ag-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  z-index: 4;
+}
+.wt3d-ag-mode-switch, .wt3d-ag-theme-switch, .wt3d-controls, .wt3d-ag-pager {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  background: var(--glass);
+  box-shadow: inset 0 1px var(--glint),0 4px 18px var(--shade);
+  border: 1px solid var(--edge);
+  backdrop-filter: blur(15px);
+  border-radius: 100px;
+  color: var(--quiet);
+  pointer-events: auto;
+}
+.wt3d-stage :is(.wt3d-ag-hud,.wt3d-controls,.wt3d-ag-pager) button,
+.wt3d-stage .wt3d-ag-rail-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border-radius: 100px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 580;
+  line-height: 1;
+  padding: 0 12px;
+  white-space: nowrap;
+  transition: background 170ms, color 170ms, box-shadow 170ms;
+}
+.wt3d-stage :is(.wt3d-ag-hud,.wt3d-controls,.wt3d-ag-pager) button:hover:enabled,
+.wt3d-stage .wt3d-ag-rail-arrow:hover {
+  background: var(--tint);
+  color: var(--ink-3d);
+}
+.wt3d-stage .wt3d-ag-hud button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--ink-3d);
+  box-shadow: 0 1px 6px var(--shade), inset 0 1px var(--glint);
+}
+.wt3d-ag-mode-switch button[aria-pressed="true"] svg { color: var(--accent-3d); }
+.wt3d-ag-preview-pill {
+  color: var(--accent-3d);
+  font-size: 12px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.wt3d-controls, .wt3d-ag-pager {
+  position: absolute;
+  bottom: 12px;
+  z-index: 4;
+}
+.wt3d-controls { left: 50%; transform: translateX(-50%); }
+.wt3d-stage:has(.wt3d-ag-root[data-view="belt"]) .wt3d-controls { left: 16px; transform: none; }
+.wt3d-ag-pager { right: 16px; font-size: 12px; }
+.wt3d-ag-pager span { text-align: center; min-width: 42px; }
+.wt3d-stage :is(.wt3d-controls,.wt3d-ag-pager) button, .wt3d-stage .wt3d-ag-rail-arrow {
+  width: 31px;
+  padding: 0;
+  font: 21px/1 system-ui;
+}
+.wt3d-controls [data-camera="reset"] { color: var(--accent-3d); }
+.wt3d-ag-sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: max-content;
+  max-width: 168px;
+  min-height: 27px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb,var(--topic-color) 34%,var(--edge));
+  background: color-mix(in srgb, var(--glass) 48%, var(--sky));
+  box-shadow: inset 0 1px var(--glint), 0 3px 12px var(--shade);
+  font-size: 12px;
+  font-weight: 620;
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: background 180ms, box-shadow 180ms;
+}
+.wt3d-ag-sign i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--topic-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--topic-color) 16%, transparent);
+}
+.wt3d-ag-sign span, .wt3d-ag-hover-tip, .wt3d-card3d-badge, .wt3d-card3d-kind {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt3d-ag-sign small { flex: none; font-size: 11px; font-weight: 480; color: var(--quiet); }
+.wt3d-ag-sign.is-focused, .wt3d-ag-sign:hover {
+  background: var(--active);
+  border-color: var(--topic-color);
+  box-shadow: 0 5px 22px color-mix(in srgb,var(--topic-color) 22%,transparent);
+}
+.wt3d-ag-hover-tip {
+  position: absolute;
+  bottom: 22px;
+  left: 16px;
+  max-width: calc(50% - 120px);
+  font-size: 12px;
+  color: var(--quiet);
+}
+.wt3d-ag-minimap {
+  pointer-events: auto;
+  position: absolute;
+  left: 12px;
+  bottom: 54px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+}
+.wt3d-ag-minimap-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--quiet); }
+.wt3d-ag-minimap canvas { display: block; width: 110px; height: 82px; cursor: crosshair; }
+
+/* 模型、主题导航和卡片各占用独立网格，三维相机从 portrait 的实际矩形取景。 */
+.wt3d-ag-deck {
+  display: grid;
+  grid-template-areas: "planet cards" "rail cards";
+  grid-template-columns: minmax(0,38fr) minmax(0,62fr);
+  grid-template-rows: minmax(0,1fr) auto;
+  min-height: 0;
+  padding-block: 12px;
+  gap: 0 12px;
+}
+.wt3d-ag-portrait { grid-area: planet; }
+.wt3d-ag-orbital-rail {
+  grid-area: rail;
+  align-self: center;
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3d);
+}
+.wt3d-stage .wt3d-ag-rail-arrow { border: 1px solid var(--edge); background: var(--glass); }
+.wt3d-ag-rail-arrow[data-ag-belt="prev"] { grid-column: 1; grid-row: 1; }
+.wt3d-ag-rail-arrow[data-ag-belt="next"] { grid-column: 3; grid-row: 1; }
+.wt3d-ag-rail-counter { grid-column: 2; grid-row: 1; min-width: 0; text-align: center; }
+.wt3d-ag-rail-counter strong, .wt3d-ag-rail-counter small, .wt3d-card3d-title,
+.wt3d-card3d-desc, .wt3d-card3d-reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.wt3d-ag-rail-counter strong { font-size: 19px; line-height: 1.35; letter-spacing: .03em; }
+.wt3d-ag-rail-counter small { font-size: 12px; line-height: 1.5; color: var(--quiet); margin-top: 4px; }
+.wt3d-ag-rail-dots { grid-area: 2 / 1 / 3 / -1; display: flex; justify-content: center; }
+.wt3d-ag-rail-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 21px;
+  border: none;
+  padding: 0;
+  background: none;
+}
+.wt3d-ag-rail-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--topic-color);
+  opacity: .5;
+}
+.wt3d-ag-rail-dot.is-current::before {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--sky),0 0 0 3px var(--topic-color);
+}
+/* 星轨画廊按页排版。外框始终留在测量位置，入场、描边和悬停仅作用于内层。 */
+.wt3d-ag-cards {
+  grid-area: cards;
+  display: grid;
+  place-self: center;
+  gap: 12px;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  grid-template-rows: repeat(var(--rows),minmax(0,1fr));
+  width: 100%;
+  height: min(100%,calc(var(--rows)*207px));
+  min-width: 0;
+  min-height: 0;
+}
+.wt3d-ag-cards.is-single { width: min(100%,450px); height: min(100%,242px); }
+.wt3d-ag-cards[data-count="2"] { height: min(100%,238px); }
+.wt3d-ag-card-anchor {
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+  container: star-card / size;
+}
+
+/* 卡片内用独立的实色正文和较暗的墨色，行星色用于边缘反光和操作提示。 */
+.wt3d-card3d {
+  --paper: #fdfdffed;
+  --base: #f4f6ffe3;
+  --title: #191637;
+  --copy: #444865;
+  --action: color-mix(in srgb,var(--topic-color) 39%,#211144);
+  --glass-line: color-mix(in srgb,var(--topic-color) 32%,#c6c8ed);
+  --glass-flare: #fff;
+  --glass-rim: #ffffffed;
+  --card-shadow: #48438522;
+  --reflection: color-mix(in srgb,var(--topic-color) 13%,transparent);
+  --chip: color-mix(in srgb,var(--topic-color) 10%,#fff);
+  --check-line: #8583a6;
+  --check-fill: #fff9;
+  --check-ink: white;
+  --check-accent: color-mix(in srgb,var(--topic-color) 38%,#36226b);
+  --rule: #343b701f;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 14px clamp(12px,6.5cqi,19px) 12px;
+  color: var(--title);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 94% 78% at 100% -10%,var(--reflection),transparent),
+    linear-gradient(125deg,var(--paper),var(--base));
+  backdrop-filter: blur(21px) saturate(140%);
+  box-shadow: inset 0 2px 1px var(--glass-rim),0 6px 18px -4px var(--card-shadow);
+  animation: wt3d-arrive 320ms var(--wt3d-ease) both;
+  transition: box-shadow 180ms ease;
+  isolation: isolate;
+}
+.wt3d-stage[data-wt3d-theme="dark"] .wt3d-card3d {
+  --paper: #212652df;
+  --base: #0d1538de;
+  --title: #fff;
+  --copy: #e0e5ff;
+  --action: color-mix(in srgb,var(--topic-color) 34%,#fff);
+  --glass-line: color-mix(in srgb,var(--topic-color) 38%,#8c9ded);
+  --glass-flare: color-mix(in srgb,var(--topic-color) 14%,#fff);
+  --glass-rim: #ffffff38;
+  --card-shadow: #03051ede;
+  --reflection: color-mix(in srgb,var(--topic-color) 29%,transparent);
+  --chip: color-mix(in srgb,var(--topic-color) 20%,#24234d);
+  --check-line: #bdc9fb;
+  --check-fill: #0e133f88;
+  --check-ink: #120f31;
+  --check-accent: color-mix(in srgb,var(--topic-color) 44%,#fff);
+  --rule: #bbcaff38;
+}
+/* 只在边缘混合光色，玻璃底保留透明度。 */
+.wt3d-card3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(132deg,var(--glass-flare),var(--glass-line) 24%,var(--glass-rim) 55%,var(--glass-line) 95%);
+  mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.wt3d-card3d-orbit {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: 0;
+  right: 0;
+  width: min(80%,200px);
+  color: var(--action);
+  opacity: .67;
+  border-top-right-radius: inherit;
+  mask-image: linear-gradient(90deg,transparent,#000 44%,#000 61%,transparent 79%);
+}
+.wt3d-card3d.is-selected .wt3d-card3d-orbit { opacity: .28; }
+.wt3d-card3d-orbit path { stroke: currentColor; stroke-width: 1; opacity: .3; }
+.wt3d-card3d-orbit circle { fill: currentColor; }
+.wt3d-card3d:hover, .wt3d-card3d:focus-within {
+  box-shadow: inset 0 0 0 1px var(--glass-line),0 7px 22px -5px var(--card-shadow);
+}
+.wt3d-card3d.is-selected {
+  box-shadow: inset 0 0 0 2px var(--check-accent),0 0 17px var(--reflection),0 8px 22px -7px var(--card-shadow);
+}
+.wt3d-card3d.is-selected::before { background: var(--check-accent); }
+@keyframes wt3d-arrive {
+  from { opacity: 0; translate: -5px 3px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.wt3d-card3d-top, .wt3d-card3d-type, .wt3d-card3d-check, .wt3d-card3d-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wt3d-card3d-top {
+  min-width: 0;
+  color: var(--action);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wt3d-card3d-type {
+  flex: none;
+  border-radius: 9px;
+  padding: 4px 9px 4px 7px;
+  background: var(--chip);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--action) 16%,transparent),inset 0 1px 0 var(--glass-rim);
+  letter-spacing: .035em;
+  font-weight: 650;
+}
+.wt3d-card3d-mark { display: inline-grid; place-items: center; }
+.wt3d-card3d-mark svg { stroke-width: 1.9; }
+.wt3d-card3d-badge { color: var(--action); font-weight: 580; }
+.wt3d-card3d:not(.is-preview) .wt3d-card3d-badge { display: none; }
+.wt3d-card3d-check {
+  flex: none;
+  margin-left: auto;
+  min-height: 26px;
+  min-width: 26px;
+  justify-content: center;
+  cursor: pointer;
+}
+.wt3d-card3d-check span { font-weight: 620; }
+.wt3d-card3d:not(.is-selected) .wt3d-card3d-check span,
+.wt3d-card3d.is-preview .wt3d-card3d-check span { display: none; }
+.wt3d-card3d-check input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  border: 1.5px solid var(--check-line);
+  background: var(--check-fill);
+  cursor: pointer;
+  transition: border-color 160ms,background 160ms,box-shadow 160ms;
+}
+.wt3d-card3d-check:hover input:enabled {
+  border-color: var(--check-accent);
+  box-shadow: 0 0 0 3px var(--reflection);
+}
+.wt3d-card3d-check input:checked {
+  background: var(--check-accent);
+  border-color: transparent;
+  box-shadow: 0 2px 8px var(--reflection);
+}
+.wt3d-card3d-check input:checked::before {
+  content: "";
+  width: 5px;
+  height: 9px;
+  transform: translateY(-1px) rotate(45deg);
+  border: solid var(--check-ink);
+  border-width: 0 2px 2px 0;
+}
+.wt3d-card3d-check:has(:disabled), .wt3d-card3d-check input:disabled { cursor: default; }
+.wt3d-card3d-check input:disabled:not(:checked) { opacity: .6; }
+.wt3d-card3d-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  white-space: normal;
+  border-radius: 6px;
+}
+.wt3d-card3d-body > * { flex-shrink: 0; }
+.wt3d-card3d-emblem { display: none; }
+/* 先排标题和入口，剩余高度决定简介或预演理由容纳的完整行数。 */
+.wt3d-card3d-copy {
+  container: star-copy / size;
+  min-height: 0;
+  flex: 1;
+  --copy-line: 19px;
+}
+.wt3d-card3d-title {
+  color: var(--title);
+  font-size: clamp(16px,8cqi,19px);
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+.wt3d-card3d-desc, .wt3d-card3d-reason {
+  color: var(--copy);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: var(--copy-line);
+  -webkit-line-clamp: 1;
+}
+.wt3d-card3d-reason { color: var(--action); font-weight: 560; }
+.wt3d-card3d-body:has(.wt3d-card3d-reason:not([hidden])) .wt3d-card3d-desc { display: none; }
+.wt3d-card3d-foot {
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  color: var(--action);
+  font-size: 12px;
+  font-weight: 620;
+  line-height: 1.4;
+}
+.wt3d-card3d-foot svg { stroke-width: 2; transition: translate 180ms var(--wt3d-ease); }
+.wt3d-card3d-body:hover .wt3d-card3d-foot svg { translate: 2px -2px; }
+.wt3d-card3d-body:hover .wt3d-card3d-foot { color: var(--title); }
+@container star-card (height >= 230px) {
+  .wt3d-card3d { padding: 20px clamp(14px,7cqi,24px); gap: 16px; border-radius: 22px; }
+  .wt3d-card3d-type { padding: 6px 10px; font-size: 13px; }
+  .wt3d-card3d-title { font-size: clamp(18px,8.5cqi,23px); }
+  .wt3d-card3d-copy { --copy-line: 21px; }
+  .wt3d-card3d-desc, .wt3d-card3d-reason { font-size: 14px; }
+  .wt3d-card3d-foot { font-size: 13px; padding-top: 11px; }
+  .wt3d-card3d-orbit { width: min(86%,265px); }
+}
+@container star-card (height < 192px) {
+  .wt3d-card3d { gap: 7px; padding-block: 11px; }
+  .wt3d-card3d-title { font-size: clamp(16px,7.5cqi,18px); }
+  .wt3d-card3d-body { gap: 5px; }
+  .wt3d-card3d-foot { padding-top: 6px; }
+}
+@container star-card (height < 178px) {
+  .wt3d-card3d { padding-block: 10px; gap: 6px; }
+  .wt3d-card3d-title { font-size: 16px; }
+  .wt3d-card3d-copy { --copy-line: 18px; }
+  .wt3d-card3d-body { gap: 4px; }
+  .wt3d-card3d-foot { padding-top: 5px; }
+}
+@container star-card (height < 164px) {
+  .wt3d-card3d-title { -webkit-line-clamp: 1; }
+}
+@container star-card (height < 144px) {
+  .wt3d-card3d { padding: 8px 11px; gap: 4px; border-radius: 14px; }
+  .wt3d-card3d-copy { --copy-line: 17px; }
+  .wt3d-card3d-desc, .wt3d-card3d-reason { font-size: 12px; }
+  .wt3d-card3d-foot { padding-top: 3px; }
+}
+@container star-card (height < 129px) {
+  .wt3d-card3d-copy { --copy-line: 16px; }
+  .wt3d-card3d-body { gap: 3px; }
+  .wt3d-card3d-foot { border-top: 0; padding-top: 0; }
+}
+@container star-card (height < 110px) {
+  .wt3d-card3d { padding-block: 5px; gap: 2px; }
+  .wt3d-card3d-title { font-size: 15px; }
+  .wt3d-card3d-check { min-height: 22px; }
+  .wt3d-card3d-type { padding-block: 2px; }
+}
+@container star-card (width < 178px) {
+  .wt3d-card3d-check span { display: none; }
+  .wt3d-card3d-type { padding-inline: 6px; gap: 4px; }
+}
+@container star-copy (height >= 38px) {
+  .wt3d-card3d-desc, .wt3d-card3d-reason { -webkit-line-clamp: 2; }
+}
+@container star-copy (height >= 57px) {
+  .wt3d-card3d-desc, .wt3d-card3d-reason { -webkit-line-clamp: 3; }
+}
+@container star-copy (height >= 84px) {
+  .wt3d-card3d-desc, .wt3d-card3d-reason { -webkit-line-clamp: 4; }
+}
+@supports (-webkit-line-clamp: round(down,100cqh / 19px,1)) {
+  .wt3d-card3d-desc, .wt3d-card3d-reason {
+    -webkit-line-clamp: clamp(1,round(down,100cqh / var(--copy-line),1),5);
+  }
+}
+/* 宽卡用原卡图标做一枚悬浮徽记。仅在有独立图形空间时出现。 */
+@container star-card (width >= 370px) and (height >= 155px) {
+  .wt3d-card3d-title, .wt3d-card3d-copy { margin-inline-end: 110px; }
+  .wt3d-card3d-mark { display: none; }
+  .wt3d-card3d-emblem {
+    position: absolute;
+    right: 17px;
+    top: calc(50% - 16px);
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: clamp(56px,34cqh,80px);
+    aspect-ratio: 1;
+    background:
+      radial-gradient(ellipse at 32% 0%,var(--glass-rim),transparent 55%),
+      linear-gradient(138deg,var(--reflection),transparent 58%,var(--reflection));
+    border-radius: 50%;
+    color: var(--action);
+    border: 1px solid color-mix(in srgb,var(--glass-line) 70%,var(--glass-rim));
+    box-shadow: inset 0 1px 3px var(--glass-rim),inset 0 -8px 17px var(--reflection),0 7px 22px var(--reflection);
+    pointer-events: none;
+  }
+  .wt3d-card3d-emblem::before {
+    content: "";
+    position: absolute;
+    width: 147%;
+    height: 40%;
+    transform: rotate(-27deg);
+    border: 1px solid var(--glass-line);
+    border-radius: 50%;
+    mask-image: linear-gradient(90deg,#000 6%,transparent 26%,transparent 74%,#000 94%);
+  }
+  .wt3d-card3d-emblem svg { width: 46%; height: 46%; }
+}
+@container star-stage (width < 620px) {
+  .wt3d-ag-deck {
+    grid-template-areas: "planet rail" "cards cards";
+    grid-template-rows: minmax(0,35fr) minmax(0,65fr);
+    grid-template-columns: minmax(0,38fr) minmax(0,62fr);
+    padding: 0 0 6px;
+    gap: 6px;
+  }
+  .wt3d-ag-rail-counter strong { font-size: 15px; }
+  .wt3d-stage .wt3d-ag-rail-arrow { width: 27px; }
+  .wt3d-ag-rail-dots { display: none; }
+  .wt3d-ag-cards { gap: 9px; }
+  .wt3d-ag-overlay { padding: 10px 10px 58px; }
+  .wt3d-ag-hud .wt3d-ag-theme-switch span { display: none; }
+  .wt3d-stage .wt3d-ag-theme-switch button { padding: 0 8px; }
+  .wt3d-stage:has(.wt3d-ag-root[data-view="belt"]) .wt3d-controls { left: 10px; }
+  .wt3d-ag-pager { right: 10px; }
+}
+@container star-stage (width < 550px) {
+  .wt3d-ag-hud { flex-wrap: wrap; }
+  .wt3d-ag-preview-pill { order: 3; width: 100%; text-align: center; }
+}
+@container star-stage (width < 420px) {
+  .wt3d-ag-sign { max-width: 104px; padding: 3px 7px; gap: 4px; font-size: 11px; }
+  .wt3d-ag-sign small { display: none; }
+  .wt3d-stage .wt3d-ag-mode-switch button { padding: 0 8px; }
+  .wt3d-ag-rail-counter small { font-size: 11px; }
+  .wt3d-stage :is(.wt3d-controls,.wt3d-ag-pager) button { width: 26px; }
+}
+@container star-stage (width < 350px) {
+  .wt3d-ag-mode-switch svg { display: none; }
+  .wt3d-stage :is(.wt3d-controls,.wt3d-ag-pager) button { width: 26px; }
+  .wt3d-ag-pager span { min-width: 34px; font-size: 11px; }
+  .wt3d-ag-orbital-rail { gap: 2px; }
+}
+@container star-stage (width < 268px) {
+  .wt3d-ag-overlay { padding-inline: 5px; }
+  .wt3d-ag-hud { flex-wrap: wrap; justify-content: center; }
+  .wt3d-stage:has(.wt3d-ag-root[data-view="belt"]) .wt3d-controls { left: 50%; transform: translateX(-50%); }
+  .wt3d-ag-pager { right: 50%; transform: translateX(50%); bottom: 56px; }
+  .wt3d-ag-overlay:has(.wt3d-ag-pager:not([hidden])) { padding-bottom: 104px; }
+}
+.wt3d-stage:has(> .wt3d-fallback:not([hidden])) {
+  display: grid;
+  place-items: center;
+  min-height: 158px;
+  height: auto;
+}
+.wt3d-fallback {
+  margin: 16px;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-3d);
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+/* ==========================================================================
+   5. 右侧主题与卡片联动面板 (.wt3d-side)
+   ========================================================================== */
+.wt3d-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  height: var(--wt3d-stage-h);
+  padding: 11px;
+  border: 1px solid #e5dff4;
+  border-radius: 17px;
+  background: #fcfbff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* 侧栏内按可用宽度排布，长主题名可自然增高。 */
+.wt3d-groups {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,108px),1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  max-height: 36%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px 3px 10px;
+  margin: -3px -3px 0;
+  border-bottom: 1px solid var(--line, #eaeaf3);
+  scrollbar-width: thin;
+  scrollbar-color: #cfc3ea transparent;
+}
+
+.wt3d-groups:empty {
+  display: none;
+}
+
+/* 主题切换按钮（支持 --topic-color 与 aria-pressed） */
+.wt3d-group {
+  --wt3d-topic: var(--topic-color, var(--accent, #7950f2));
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px;
+  border: 1px solid #e8e5f3;
+  border-radius: 9px;
+  background: var(--surface, #ffffff);
+  color: #292742;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.38;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 2px rgba(32, 23, 66, 0.04);
+  transition:
+    background 170ms var(--wt3d-ease),
+    border-color 170ms var(--wt3d-ease),
+    color 170ms var(--wt3d-ease),
+    box-shadow 170ms var(--wt3d-ease),
+    transform 130ms var(--wt3d-ease);
+}
+
+.wt3d-group > span { min-width: 0; text-wrap: balance; }
+.wt3d-group::before {
+  content: "";
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wt3d-topic);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wt3d-topic) 20%, transparent);
+  transition: transform 180ms var(--wt3d-spring), box-shadow 180ms var(--wt3d-ease);
+}
+
+.wt3d-group small {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  color: var(--muted, #686d85);
+  font-size: 11px;
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+
+.wt3d-group:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--wt3d-topic) 58%, #b9abe2);
+  background: color-mix(in srgb, var(--wt3d-topic) 9%, #ffffff);
+  color: #171430;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--wt3d-topic) 18%, rgba(34, 24, 70, 0.06));
+}
+
+.wt3d-group:hover:not(:disabled)::before {
+  transform: scale(1.18);
+}
+
+.wt3d-group:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.975);
+}
+
+.wt3d-group[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--wt3d-topic) 72%, #fff);
+  background: color-mix(in srgb, var(--wt3d-topic) 11%, #ffffff);
+  color: #15112c;
+  font-weight: 680;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--wt3d-topic) 36%, transparent),
+    0 4px 12px color-mix(in srgb, var(--wt3d-topic) 22%, rgba(34, 24, 70, 0.08));
+}
+
+.wt3d-group[aria-pressed="true"]::before {
+  transform: scale(1.22);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--wt3d-topic) 28%, transparent),
+    0 0 8px color-mix(in srgb, var(--wt3d-topic) 56%, transparent);
+}
+
+.wt3d-group[aria-pressed="true"] small {
+  color: #463a68;
+}
+
+.wt3d-group:focus-visible {
+  outline: 2px solid var(--accent, #7950f2);
+  outline-offset: 1px;
+}
+
+/* 当前主题下的真实卡片清单 */
+.wt3d-card-list {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  margin: -3px;
+  scrollbar-width: thin;
+  scrollbar-color: #cfc3ea transparent;
+}
+
+.wt3d-card-list:empty {
+  display: none;
+}
+
+.wt3d-card-list > h3 {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin: 0 0 2px;
+  padding: 2px 2px 2px 9px;
+  border-inline-start: 3px solid var(--topic-color, var(--accent, #7950f2));
+  font-size: 13px;
+  font-weight: 680;
+  line-height: 1.4;
+  color: var(--ink, #1c2240);
+  overflow-wrap: anywhere;
+}
+
+.wt3d-card-list > h3 > span { flex: 1 1 86px; min-width: 0; }
+.wt3d-locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 31px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--topic-color) 40%, var(--cos-line));
+  background: color-mix(in srgb, var(--topic-color) 10%, var(--cos-raised));
+  box-shadow: inset 0 1px var(--cos-glint);
+  color: var(--cos-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.wt3d-locate svg { color: color-mix(in srgb, var(--topic-color) 50%, var(--cos-ink)); }
+.wt3d-locate:hover {
+  border-color: var(--topic-color);
+  background: color-mix(in srgb, var(--topic-color) 18%, var(--cos-raised));
+}
+.wt3d-locate:focus-visible { outline: 2px solid var(--cos-accent); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .wt3d-locate { min-height: 40px; }
+}
+
+/* 可进入真实内容的卡片按钮 */
+.wt3d-card {
+  --wt3d-card-accent: var(--wt-card-color, var(--topic-color, var(--accent, #7950f2)));
+
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 28px 8px 12px;
+  border: 1px solid #ebe9f6;
+  border-inline-start: 2px solid color-mix(in srgb,var(--wt3d-card-accent) 50%,white);
+  border-radius: 9px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #1c2240);
+  font-size: 13px;
+  font-weight: 540;
+  line-height: 1.42;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 2px rgba(28, 22, 58, 0.04);
+  transition:
+    background 170ms var(--wt3d-ease),
+    border-color 170ms var(--wt3d-ease),
+    box-shadow 170ms var(--wt3d-ease),
+    transform 140ms var(--wt3d-ease);
+}
+
+/* 右侧进入指示微箭头：零额外 DOM，兼容任意内部标签组合 */
+.wt3d-card::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-right: 1.75px solid #9b95b4;
+  border-bottom: 1.75px solid #9b95b4;
+  transform: translate(0, -50%) rotate(-45deg);
+  pointer-events: none;
+  transition: transform 170ms var(--wt3d-ease), border-color 170ms var(--wt3d-ease);
+}
+
+.wt3d-card > strong {
+  flex: 1 1 102px;
+  min-width: 0;
+  font-weight: 560;
+  color: var(--ink, #1c2240);
+  overflow-wrap: anywhere;
+}
+
+.wt3d-card > small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--wt3d-card-accent) 12%, #f4f1fc);
+  color: #544678;
+  font-size: 10px;
+  font-weight: 560;
+  line-height: 1.5;
+}
+
+.wt3d-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--wt3d-card-accent) 56%, #ccc0ee);
+  background: color-mix(in srgb, var(--wt3d-card-accent) 8%, #ffffff);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--wt3d-card-accent) 16%, rgba(34, 24, 70, 0.08));
+}
+
+.wt3d-card:hover:not(:disabled)::after {
+  border-color: var(--accent, #7950f2);
+  transform: translate(2.5px, -50%) rotate(-45deg);
+}
+
+.wt3d-card:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.99);
+  box-shadow: 0 1px 4px rgba(34, 24, 70, 0.08);
+}
+
+.wt3d-card:focus-visible {
+  outline: 2px solid var(--accent, #7950f2);
+  outline-offset: 1px;
+}
+
+/* 空状态提示文案 */
+.wt3d-empty {
+  margin: 0;
+  padding: 18px 14px;
+  border: 1px dashed #dcd4ee;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--muted, #686d85);
+  font-size: 12px;
+  line-height: 1.62;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+
+@container topic-panel (width < 860px) {
+  .wt3d-layout { grid-template-columns: minmax(0,1fr); }
+  .wt3d-stage { height: clamp(516px, 65dvh, 590px); }
+  .wt3d-side { height: auto; max-height: 450px; }
+  .wt3d-groups { max-height: 140px; }
+  .wt3d-card-list { max-height: 296px; }
+}
+@container topic-panel (width < 475px) {
+  .wt3d-stage { height: clamp(528px, 68dvh, 606px); }
+  .wt3d-head p { font-size: 11px; }
+  .wt3d-side { padding: 9px; }
+}
+@media (pointer: coarse) {
+  .wt3d-ag-root { touch-action: pan-y pinch-zoom; }
+  .wt3d-ag-minimap canvas { touch-action: none; }
+  .wt3d-card { min-height: 44px; }
+  .wt3d-group { min-height: 36px; }
+  .wt3d-card3d-check input { width: 21px; height: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt3d,
+  .wt3d *,
+  .wt3d *::before,
+  .wt3d *::after,
+  .wt3d-toggle,
+  .wt3d-toggle::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .wt3d-toggle:hover:not(:disabled),
+  .wt3d-toggle:active:not(:disabled),
+  .wt3d-controls button:hover:not(:disabled),
+  .wt3d-controls button:active:not(:disabled),
+  .wt3d-group:hover:not(:disabled),
+  .wt3d-group:active:not(:disabled),
+  .wt3d-group:hover:not(:disabled)::before,
+  .wt3d-group[aria-pressed="true"]::before,
+  .wt3d-card:hover:not(:disabled),
+  .wt3d-card:active:not(:disabled) {
+    transform: none !important;
+  }
+  .wt3d-card:hover:not(:disabled)::after {
+    transform: translate(0, -50%) rotate(-45deg) !important;
+  }
+  .wt3d-card3d-body:hover .wt3d-card3d-foot svg { translate: none; }
+  .wt3d-toggle::after {
+    display: none !important;
+  }
+}
+
+/* AI 归类三维预演对比条（预演星图 ↔ 对比原状） */
+.wt3d-preview-bar[hidden] {
+  display: none !important;
+}
+
+.wt3d-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent, #7950f2) 32%, transparent);
+  background:
+    radial-gradient(220px 80px at 0% 50%, color-mix(in srgb, var(--accent, #7950f2) 12%, transparent), transparent 72%),
+    color-mix(in srgb, var(--surface, #ffffff) 92%, transparent);
+  color: var(--ink, #1c2240);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.wt3d-preview-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.wt3d-preview-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent, #7950f2), #10b981);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #10b981 24%, transparent);
+}
+
+.wt3d-preview-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent, #7950f2) 24%, transparent);
+  background: color-mix(in srgb, var(--accent, #7950f2) 7%, transparent);
+  flex: none;
+}
+
+.wt3d-preview-switch button {
+  min-height: 28px;
+  padding: 3px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #5d6480);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.wt3d-preview-switch button[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--accent, #7950f2), color-mix(in srgb, var(--accent, #7950f2) 60%, #10b981));
+  color: #ffffff;
+  box-shadow: 0 3px 10px -4px color-mix(in srgb, var(--accent, #7950f2) 65%, transparent);
+}
+
+.wt3d-card.is-proposed {
+  border-color: color-mix(in srgb, #10b981 42%, var(--line, rgba(121, 80, 242, 0.25)));
+  background: color-mix(in srgb, #10b981 7%, var(--surface, #ffffff));
+}
+
+:is([data-theme="dark"], [data-theme="space"], [data-theme="cosmos"], .dark) .wt3d-preview-bar {
+  background:
+    radial-gradient(220px 80px at 0% 50%, rgba(139, 92, 246, 0.2), transparent 72%),
+    rgba(19, 24, 44, 0.86);
+  color: #eef2ff;
+}
+
+:is([data-theme="dark"], [data-theme="space"], [data-theme="cosmos"], .dark) .wt3d-preview-switch button {
+  color: #b4bedc;
+}
+
+:is([data-theme="dark"], [data-theme="space"], [data-theme="cosmos"], .dark) .wt3d-preview-switch button[aria-pressed="true"] {
+  color: #ffffff;
+}

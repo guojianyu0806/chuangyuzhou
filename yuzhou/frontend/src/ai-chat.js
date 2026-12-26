@@ -1,3 +1,5 @@
+import {createActionReview} from './action-review-ui.js';
+import {receiptItemMeta,renderChatThinking} from './ai-status-ui.js';
 import {previewOrganizedContent} from './ai-organizer.js';
 import {cloudAIEnabled,jobFor,jobWorking,startAIJob,watchAIJobs} from './ai-cloud.js';
 import {ensureConversation} from './ai-conversation-model.js';
@@ -73,8 +75,10 @@ export function mountConversationPage(ctx,spaceId,helpers){
       host.innerHTML=`<p class="ai-capabilities-intro">查询资料用于理解你的需求；改动会先列成审核单，点击「确认执行」后才保存。</p><h3>可以操作</h3><div class="ai-capability-list">${(value.capabilities||[]).map(item=>`<section><strong>${esc(item.label)}</strong><span>${(item.operations||[]).map(op=>esc(operations[op]||op)).join(' · ')}</span>${descriptions[item.entity]?`<p>${esc(descriptions[item.entity])}</p>`:''}</section>`).join('')||'<p>服务器暂未提供可执行能力。</p>'}</div>${value.queries?.length?`<h3>可以查询</h3><div class="ai-capability-list">${value.queries.map(item=>`<section><strong>${esc(item.label)}</strong><p>${esc(queryDescriptions[item.kind]||'读取工作台中已有的信息，帮助理解你的需求。')}</p></section>`).join('')}</div>`:''}<h3>暂未接通</h3><div class="ai-capability-list is-unavailable">${(value.unavailable||[]).map(item=>`<section><strong>${esc(item.label)}</strong><p>${esc(item.reason||'尚未接通')}</p></section>`).join('')||'<p>服务器未提供额外连接信息。</p>'}</div>`;
     }catch(error){if(host.isConnected)host.innerHTML=`<p>能力清单暂时无法读取。</p><p class="muted">${esc(error.message||'请稍后重试。')}</p>`;}
   }
+  const reviewUI=createActionReview({state,esc,actionFields});
   const proposalHTML=p=>{
     let actions;try{actions=previewOrganizedContent(state,active,p);}catch(error){return `<div class="ai-chat-proposal"><strong>方案需要调整</strong><p>${esc(error.message)}</p><button class="btn" data-chat="revise">继续对话</button></div>`;}
+    if(p.actions)return reviewUI.html(requestNow(),p,actions,busy);
     return `<section class="ai-chat-proposal" aria-label="行动审核单"><header><span>${icon('shield',18)}待你审核 · 尚未执行</span><strong>行动目标：${esc(p.title)}</strong></header>${ledgerSummary(actions)}<p>${esc(p.summary)}</p>${p.reason?`<p class="ai-chat-review-reason">方案依据：${esc(p.reason)}</p>`:''}<h3 class="ai-chat-review-title">确认后将执行 ${actions.length} 项操作</h3><ol class="ai-chat-actions">${actions.map((a,i)=>`<li><div class="ai-chat-action-heading"><b>${i+1}</b><span>${esc(a.type)} → ${esc(a.destination)}</span></div>${actionBody(a)}</li>`).join('')}</ol>${actions.length&&actions.every(a=>a.ledger)&&requestNow()?.files?.length?'<p class="ai-chat-ledger-files-note">原始账单附件保留在这段对话中，方便核对。</p>':''}${p.warnings.length?`<p class="ai-chat-warning">需要核对：<br>${p.warnings.map(esc).join('<br>')}</p>`:''}<footer><button class="btn primary" data-chat="confirm" ${busy?'disabled':''}>${icon('check-circle',16)}${busy?'正在执行…':'确认执行这 '+actions.length+' 项操作'}</button><button class="btn" data-chat="revise">继续修改方案</button><span>仅执行上面列出的操作。继续发送消息会使本方案失效，需重新审核。</span></footer></section>`;
   };
   function render(){
@@ -90,21 +94,21 @@ export function mountConversationPage(ctx,spaceId,helpers){
       if(!request)thread.innerHTML=`<div class="ai-chat-welcome"><span>${icon('message',30)}</span><h2>你的想法，我帮你搭起来。</h2><p>告诉我你想管理什么。我可以挑选模块、创建空间和自定义方块，也能制作交互小工具、调整布局、整理资料与待办。每次改动先给你审核，确认后再执行。</p><div class="companion-ideas"><button type="button" data-chat="starter" data-starter="build">搭建一个工作台</button><button type="button" data-chat="starter" data-starter="arrange">调整模块与排列</button><button type="button" data-chat="starter" data-starter="organize">整理资料与待办</button><button type="button" data-chat="starter" data-starter="create">创建方块或小工具</button></div></div>`;
       else {
         const messages=request.conversation?.messages||[{role:'user',text:request.text||'请看看这些附件。'}];
-        thread.innerHTML=`<div class="ai-chat-thread-heading"><h2>${esc(request.text?.slice(0,55)||'附件对话')}</h2>${request.conversation?.parentRequestId?'<span>接着上次的话题</span>':''}</div><div class="ai-chat-messages" role="log" aria-label="对话记录">${messages.map(m=>`<article class="ai-chat-message ${m.role}"><span>${m.role==='user'?'你':'创宇宙 AI'}</span><div>${esc(m.text)}</div>${m.proposal?`<details class="ai-chat-past-proposal"><summary>查看这一轮方案</summary><div><strong>${esc(m.proposal.title)}</strong><p>${esc(m.proposal.summary)}</p>${pastLedgerHTML(m.proposal)}${pastActionsHTML(m.proposal)}${(m.proposal.notes||[]).map(n=>`<h4>${esc(n.title)}</h4><p>${esc(n.content)}</p>`).join('')}${m.proposal.tasks?.length?`<ul>${m.proposal.tasks.map(t=>`<li>${esc(t.title)}${t.date?' · '+esc(t.date):''}</li>`).join('')}</ul>`:''}</div></details>`:''}</article>`).join('')}</div>${request.files?.length?`<details class="ai-chat-files"><summary>${request.files.length} 个对话附件</summary>${request.files.map(f=>`<button data-chat="download" data-file="${esc(f.id)}">${icon('file',16)}${esc(f.name)}${icon('download',16)}</button>`).join('')}</details>`:''}${request.status==='waiting_model'&&request.conversation?.proposal?proposalHTML(request.conversation.proposal):''}${request.status==='filed'?`<div class="ai-chat-receipt"><strong>${icon('check-circle',18)}已执行 ${request.receipt?.items?.length||0} 项操作 · ${esc(request.receipt?.destinationLabel||'工作区')}</strong><p>这次对话和原始附件已保留。</p><ul class="ai-chat-executed">${(request.receipt?.items||[]).map(item=>`<li>${esc(item.type)} · ${esc(item.title)}</li>`).join('')}</ul><div><button class="btn primary" data-chat="visit">${ledgerTarget(request.receipt?.destinationId)?'打开账本':request.receipt?.destinationId==='workspace'?'回到空间主页':'打开工作区'}</button><button class="btn" data-chat="continue">接着聊</button>${ctx.undoRoute?'<button class="text-btn" data-chat="undo">撤销本次操作</button>':''}</div></div>`:request.status==='cancelled'?'<div class="ai-chat-receipt"><p>对话已暂停，消息和附件仍保留。</p><button class="btn" data-chat="restore">恢复对话</button></div>':''}`;
-        requestAnimationFrame(()=>{if(!alive)return;const review=thread.querySelector('.ai-chat-proposal');if(review)thread.scrollTop+=review.getBoundingClientRect().top-thread.getBoundingClientRect().top;else thread.scrollTop=thread.scrollHeight;});
+        thread.innerHTML=`<div class="ai-chat-thread-heading"><h2>${esc(request.text?.slice(0,55)||'附件对话')}</h2>${request.conversation?.parentRequestId?'<span>接着上次的话题</span>':''}</div><div class="ai-chat-messages" role="log" aria-label="对话记录">${messages.map(m=>`<article class="ai-chat-message ${m.role}"><span>${m.role==='user'?'你':'创宇宙 AI'}</span><div>${esc(m.text)}</div>${m.proposal?`<details class="ai-chat-past-proposal"><summary>查看这一轮方案</summary><div><strong>${esc(m.proposal.title)}</strong><p>${esc(m.proposal.summary)}</p>${pastLedgerHTML(m.proposal)}${pastActionsHTML(m.proposal)}${(m.proposal.notes||[]).map(n=>`<h4>${esc(n.title)}</h4><p>${esc(n.content)}</p>`).join('')}${m.proposal.tasks?.length?`<ul>${m.proposal.tasks.map(t=>`<li>${esc(t.title)}${t.date?' · '+esc(t.date):''}</li>`).join('')}</ul>`:''}</div></details>`:''}</article>`).join('')}</div>${request.files?.length?`<details class="ai-chat-files"><summary>${request.files.length} 个对话附件</summary>${request.files.map(f=>`<button data-chat="download" data-file="${esc(f.id)}">${icon('file',16)}${esc(f.name)}${icon('download',16)}</button>`).join('')}</details>`:''}${request.status==='waiting_model'&&request.conversation?.proposal?proposalHTML(request.conversation.proposal):''}${request.status==='filed'?`<div class="ai-chat-receipt"><strong>${icon('check-circle',18)}已执行 ${request.receipt?.items?.length||0} 项操作 · ${esc(request.receipt?.destinationLabel||'工作区')}</strong><p>这次对话和原始附件已保留。</p><ul class="ai-chat-executed">${(request.receipt?.items||[]).map((item,idx)=>{const meta=receiptItemMeta(state,item);return `<li class="ai-receipt-row"><span class="ai-receipt-copy"><span>${esc(item.type)} · ${esc(item.title)}</span>${meta.dateBadge?`<em class="ai-receipt-date">${esc(meta.dateBadge)}</em>`:''}</span>${meta.route?`<button type="button" class="ai-receipt-jump" data-chat="locate" data-index="${idx}">${esc(meta.label)}<span aria-hidden="true">→</span></button>`:''}</li>`;}).join('')}</ul><div><button class="btn primary" data-chat="visit">${ledgerTarget(request.receipt?.destinationId)?'打开账本':request.receipt?.destinationId==='workspace'?'回到空间主页':'打开工作区'}</button><button class="btn" data-chat="continue">接着聊</button>${ctx.undoRoute?'<button class="text-btn" data-chat="undo">撤销本次操作</button>':''}</div></div>`:request.status==='cancelled'?'<div class="ai-chat-receipt"><p>对话已暂停，消息和附件仍保留。</p><button class="btn" data-chat="restore">恢复对话</button></div>':''}`;
+        reviewUI.sync(thread);
+        requestAnimationFrame(()=>{if(!alive)return;const review=thread.querySelector('.ai-chat-proposal,.ar-plan');if(review)thread.scrollTop+=review.getBoundingClientRect().top-thread.getBoundingClientRect().top-(review.matches('.ar-plan')?6:0);else thread.scrollTop=thread.scrollHeight;});
       }
     }
     let message='';
-    if(request?.status==='waiting_model'){
-      if(job?.status==='checking')message='消息已保存，正在检查 AI 调用条件…';
-      else if(working)message=job?.phase==='querying'?'正在查询工作台资料…':job?.phase==='repairing'?'正在校正回复格式（2/2），无需重复发送…':'正在结合前文和附件回复…';
-      else if(job?.status==='failed')message=job.error?.message||'回复未完成，可以重试。';
+    const thinkingHTML=request?.status==='waiting_model'?renderChatThinking(job,working,esc):'';
+    if(request?.status==='waiting_model'&&!thinkingHTML){
+      if(job?.status==='failed')message=job.error?.message||'回复未完成，可以重试。';
       else if(job?.replyError)message=job.replyError;
       else if(job?.replySaved&&request.conversation?.messages.at(-1)?.role==='user')message='回复已完成，正在同步对话。';
       else if(!cloudAIEnabled(ctx))message='消息保存在本机。进入云端工作台并连接模型后，可以继续这段对话。';
     }
     const needsReply=request?.status==='waiting_model'&&(!request.conversation||request.conversation.messages.at(-1)?.role==='user');
-    status.innerHTML=`${message?`<p>${esc(message)}</p>`:''}${needsReply&&cloudAIEnabled(ctx)&&!working?`<button class="btn" data-chat="retry" ${busy?'disabled':''}>${icon('refresh',16)}${job?.status==='failed'?'重试这一轮':'让 AI 回复'}</button>`:''}`;
+    status.innerHTML=`${thinkingHTML}${message?`<p>${esc(message)}</p>`:''}${needsReply&&cloudAIEnabled(ctx)&&!working?`<button class="btn" data-chat="retry" ${busy?'disabled':''}>${icon('refresh',16)}${job?.status==='failed'?'重试这一轮':'让 AI 回复'}</button>`:''}`;
     if(request?.status==='waiting_model'&&!working&&!request.conversation?.proposal&&manualTarget(request.targetId==='auto'?'inbox':request.targetId))status.insertAdjacentHTML('beforeend','<button class="text-btn ai-chat-manual" data-chat="manual">直接归档原文</button>');
     const nextComposer=request&&request.status!=='waiting_model'?'closed':request?.id||'new';
     if(nextComposer!==composerKey){
@@ -135,6 +139,13 @@ export function mountConversationPage(ctx,spaceId,helpers){
     try{
       if(action==='download'){const f=request.files?.find(f=>f.id===button.dataset.file);if(f)await downloadAttachment(ctx,f);return;}
       if(action==='visit'){visit(request.receipt?.destinationId||request.targetId,request.receipt);return;}
+      if(action==='locate'){
+        const item=request.receipt?.items?.[Number(button.dataset.index)];
+        const meta=receiptItemMeta(state,item);
+        if(meta.route)go(...meta.route);
+        else visit(request.receipt?.destinationId||request.targetId,request.receipt);
+        return;
+      }
       if(action==='revise'){composer.querySelector('textarea')?.focus();toast('在输入框里告诉我哪里需要调整，发送后会重新生成审核单。');return;}
       if(action==='retry'){await startAIJob(ctx,request);render();return;}
       if(action==='manual'){
@@ -156,8 +167,9 @@ export function mountConversationPage(ctx,spaceId,helpers){
       if(action==='confirm'){
         if(composer.querySelector('textarea')?.value.trim()||composer.querySelector('.ai-attachment-chip')||composer.querySelector('select[name=destination]')?.value!==request.targetId||composer.querySelector('.ai-compose-live')?.textContent.trim())throw new Error('你还有未发送的补充或附件，请先发送并审核新方案，再确认执行。');
         const jobId=request.conversation?.pendingJobId;if(!jobId)throw new Error('请先等待最新一轮整理方案。');
+        const selection=request.conversation.proposal?.actions?reviewUI.selected(request):undefined;
         busy=true;render();
-        const result=await ctx.confirmAI(jobId);
+        const result=await ctx.confirmAI(jobId,selection);
         toast(result.applied?'已按审核单执行完成。':'已执行完成；期间的新编辑已保留，请加载操作结果。');return;
       }
       if(action==='undo'&&ctx.undoRoute){
@@ -170,9 +182,10 @@ export function mountConversationPage(ctx,spaceId,helpers){
   const onAdded=event=>{active=event.detail.id;remember();render();};
   const closeHistory=event=>{if(page.classList.contains('is-history-open')&&!event.target.closest('.ai-chat-history'))toggleHistory(false);};
   const onKey=event=>{if(event.key==='Escape'&&page.classList.contains('is-history-open')){toggleHistory(false);page.querySelector('[data-chat="history"]').focus();}};
+  thread.addEventListener('input',reviewUI.change);
   page.addEventListener('click',onClick);page.addEventListener('ai-request-added',onAdded);
   document.addEventListener('pointerdown',closeHistory);page.addEventListener('keydown',onKey);page.addEventListener('focusin',fitViewport);page.addEventListener('focusout',fitViewport);
   window.addEventListener('resize',fitViewport);window.visualViewport?.addEventListener('resize',fitViewport);window.visualViewport?.addEventListener('scroll',fitViewport);
   const disposeCloud=watchAIJobs(ctx,render);render();
-  return ()=>{alive=false;cancelAnimationFrame(viewportFrame);disposeCloud();disposeComposer?.();page.removeEventListener('click',onClick);page.removeEventListener('ai-request-added',onAdded);document.removeEventListener('pointerdown',closeHistory);page.removeEventListener('keydown',onKey);page.removeEventListener('focusin',fitViewport);page.removeEventListener('focusout',fitViewport);window.removeEventListener('resize',fitViewport);window.visualViewport?.removeEventListener('resize',fitViewport);window.visualViewport?.removeEventListener('scroll',fitViewport);};
+  return ()=>{alive=false;cancelAnimationFrame(viewportFrame);disposeCloud();disposeComposer?.();thread.removeEventListener('input',reviewUI.change);page.removeEventListener('click',onClick);page.removeEventListener('ai-request-added',onAdded);document.removeEventListener('pointerdown',closeHistory);page.removeEventListener('keydown',onKey);page.removeEventListener('focusin',fitViewport);page.removeEventListener('focusout',fitViewport);window.removeEventListener('resize',fitViewport);window.visualViewport?.removeEventListener('resize',fitViewport);window.visualViewport?.removeEventListener('scroll',fitViewport);};
 }

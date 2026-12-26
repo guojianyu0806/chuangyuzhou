@@ -1,0 +1,235 @@
+/* 日历和赛事。保留来源分配的色彩，日期与正文独立于用户可选的任意颜色。 */
+html[data-theme] .cal-page {
+  --cal-ink: var(--cos-ink);
+  --cal-muted: var(--cos-muted);
+  --cal-line: var(--cos-line);
+  --cal-purple: var(--cos-accent);
+}
+html[data-theme] .competitions-page {
+  --competition-ink: var(--cos-ink);
+  --competition-muted: var(--cos-muted);
+}
+html[data-theme] :is(.cal-heading, .competition-heading) h1 > span { color: var(--cos-accent); }
+html[data-theme] :is(.cal-page, .competitions-page) :focus-visible,
+html[data-theme] .competition-search:focus-within { outline-color: var(--cos-focus); }
+html[data-theme] :is(.cal-month-panel, .cal-day-panel, .competition-empty) {
+  border-color: var(--cos-line);
+  background: var(--cos-glass);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] :is(.cal-filters > label, .competition-search, .competition-filter select,
+  .competition-detail-actions select) {
+  background-color: var(--cos-input);
+  color: var(--cos-ink);
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.cal-filters select, .cal-month-control input, .competition-search input) {
+  background-color: transparent;
+  color: var(--cos-ink);
+}
+html[data-theme] .cal-page :is(.cal-month-control .icon-btn, .cal-month-control > .btn,
+  .cal-archive-toggle, .cal-quick-add button),
+html[data-theme] .competitions-page :is(.competition-list-heading .btn, .competition-card-foot .icon-btn,
+  .competition-detail-mark, .competition-detail-actions .icon-btn, .competition-panel-heading .btn,
+  .competition-panel-heading > .icon-btn, .competition-child-actions .icon-btn, .competition-panel-subhead button) {
+  border-color: var(--cos-line);
+  background: var(--cos-raised);
+  color: var(--cos-copy);
+}
+html[data-theme] .cal-page :is(.cal-month-control button, .cal-quick-add button):hover,
+html[data-theme] .cal-page .cal-archive-toggle[aria-pressed="true"],
+html[data-theme] .competitions-page :is(.competition-list-heading, .competition-panel-subhead) button[aria-pressed="true"],
+html[data-theme] .competitions-page :is(.icon-btn:hover, .competition-detail-actions .competition-ai-entry) {
+  background: var(--cos-tint);
+  border-color: var(--cos-edge);
+  color: var(--cos-accent);
+}
+
+/* 月历和日程。日期选中与键盘焦点分别使用外圈和轮廓。 */
+html[data-theme] .cal-page :is(.cal-heading p, .cal-view-switch button, .cal-filters > label > span,
+  .cal-summary, .cal-summary-dot, .cal-summary-linked, .cal-summary > span:last-child, .cal-weekdays > span,
+  .cal-day-panel header > div > span, .cal-day-panel header i, .cal-day-panel h2 small, .cal-selected-count small,
+  .cal-empty, .cal-empty p, .cal-source-note, .cal-scroll-hint, .cal-agenda-date small, .cal-agenda-empty) {
+  color: var(--cos-muted);
+}
+html[data-theme] .cal-page .cal-weekdays > span.is-weekend { color: var(--cos-danger); }
+html[data-theme] .cal-view-switch {
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+}
+html[data-theme] .cal-page .cal-view-switch button[aria-pressed="true"] {
+  color: var(--cos-accent);
+  background: var(--cos-raised);
+  box-shadow: inset 0 0 0 1px var(--cos-line);
+}
+html[data-theme] .cal-day,
+html[data-theme] .cal-agenda-day {
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  color: var(--cos-ink);
+}
+html[data-theme] .cal-day.has-events {
+  background: color-mix(in srgb, var(--day-accent) 11%, var(--cos-raised));
+  border-color: color-mix(in srgb, var(--day-accent) 43%, var(--cos-line));
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .cal-day.outside:not(:disabled) {
+  opacity: 1;
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+}
+html[data-theme] .cal-day.outside .cal-day-number { color: var(--cos-muted); }
+html[data-theme] .cal-day:hover { border-color: var(--cos-accent); }
+html[data-theme] .cal-agenda-day.is-selected,
+html[data-theme] .cal-day[aria-pressed="true"] {
+  outline-color: var(--cos-accent);
+  border-color: var(--cos-accent);
+  box-shadow: 0 0 0 3px var(--cos-halo);
+}
+html[data-theme] .cal-page .cal-day:focus-visible { outline-color: var(--cos-focus); }
+html[data-theme] :is(.cal-day-number, .cal-day-mobile-preview > b, .cal-day-panel h2) { color: var(--cos-ink); }
+html[data-theme] .cal-page .cal-day.today .cal-day-number {
+  color: white;
+  background: var(--cos-primary);
+  box-shadow: 0 2px 8px var(--cos-tint);
+}
+html[data-theme] .cal-day-count {
+  color: var(--cos-ink);
+  background: var(--cos-glass);
+  border-color: var(--cos-line);
+}
+html[data-theme] .cal-day.is-empty .cal-day-count {
+  color: var(--cos-muted);
+  border-color: transparent;
+  background: transparent;
+}
+html[data-theme] :is(.cal-day-foot, .cal-day.is-empty .cal-day-foot, .cal-day-mobile-preview > span,
+  .cal-day-chip > span) { color: var(--cos-copy); }
+html[data-theme] .cal-day-panel > header { border-color: var(--cos-line); }
+html[data-theme] :is(.cal-empty > svg, .cal-selected-count, .cal-agenda-date, .cal-agenda-date > strong) {
+  color: var(--cos-accent);
+}
+html[data-theme] .cal-day-chip {
+  background: var(--cos-panel);
+  color: var(--cos-ink);
+  border-left-color: var(--event-color);
+}
+html[data-theme] :is(.cal-event, .cal-detail) {
+  border-color: color-mix(in srgb, var(--event-color) 47%, var(--cos-line));
+  background: linear-gradient(122deg, color-mix(in srgb, var(--event-color) 12%, transparent), transparent 85%),
+    var(--cos-raised);
+  color: var(--cos-ink);
+  box-shadow: inset 0 1px var(--cos-glint);
+}
+html[data-theme] .cal-event {
+  box-shadow: inset 3px 0 var(--event-color), inset 0 1px var(--cos-glint);
+}
+html[data-theme] .cal-event:hover { border-color: var(--cos-accent); }
+html[data-theme] .cal-detail { border-top-color: var(--event-color); }
+html[data-theme] :is(.cal-event-top > span:last-child, .cal-event-source, .cal-event-time, .cal-event-parent,
+  .cal-event > p, .cal-detail-date > span, .cal-detail-parent, .cal-notes, .cal-form-flags label) {
+  color: var(--cos-copy);
+  border-color: var(--cos-line);
+}
+html[data-theme] .cal-event-bottom {
+  border-color: var(--cos-line);
+  color: var(--cos-accent);
+}
+html[data-theme] :is(.cal-detail-badges > span, .cal-linked-hint) {
+  color: var(--cos-copy);
+  background: var(--cos-panel);
+}
+html[data-theme] .cal-day-chip.is-done > b,
+html[data-theme] .cal-event.is-done > strong {
+  color: var(--cos-copy);
+  opacity: 1;
+}
+
+/* 赛事卡片沿用自选色，阶段条、倒计时票面与进度条独立分层。 */
+html[data-theme] :is(.competition-pulse > span, .competition-list-heading > span, .competition-empty p,
+  .competition-back-row > span, .competition-back, .competition-panel-heading h2 small, .competition-panel-subhead,
+  .competition-milestone-date time, .competition-milestone-date span, .competition-task-date,
+  .competition-section-empty, .competition-color-field small, .competition-text-empty) { color: var(--cos-muted); }
+html[data-theme] .competition-pulse b { color: var(--cos-ink); }
+html[data-theme] .competition-empty > span,
+html[data-theme] .competitions-page .competition-detail-actions .competition-ai-entry:hover {
+  color: var(--cos-accent);
+  background: var(--cos-tint);
+  border-color: var(--cos-accent);
+}
+html[data-theme] :is(.competition-card, .competition-detail-heading) {
+  --competition-edge: color-mix(in srgb, var(--competition-accent) 40%, var(--cos-line));
+  --competition-mark: color-mix(in srgb, var(--competition-accent) 35%, var(--cos-ink));
+  border-color: var(--competition-edge);
+  background: radial-gradient(ellipse at top right, color-mix(in srgb, var(--competition-accent) 15%, transparent),
+    transparent 68%), var(--cos-glass);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .competition-card:hover { border-color: var(--competition-mark); }
+html[data-theme] .competition-detail-heading { border-left-color: var(--competition-accent); }
+html[data-theme] :is(.competition-card-top, .competition-organizer, .competition-stage-rail small,
+  .competition-date-stub > small, .competition-next > small, .competition-next > time,
+  .competition-card-progress > span,
+  .competition-category, .competition-detail-name p, .competition-text, .competition-child-body > p,
+  .competition-form-check, .competition-search svg) { color: var(--cos-copy); }
+html[data-theme] :is(.competition-stage-rail .is-current small, .competition-card-progress b,
+  .competition-date-stub) { color: var(--cos-ink); }
+html[data-theme] :is(.competition-stage-rail i, .competition-card-progress > div, .competition-task-progress) {
+  background: color-mix(in srgb, var(--cos-muted) 23%, transparent);
+}
+html[data-theme] :is(.competition-stage-rail .is-reached i, .competition-card-progress i) {
+  background: var(--competition-mark);
+}
+html[data-theme] .competition-task-progress i { background: var(--cos-teal); }
+html[data-theme] .competition-deadline-ticket {
+  background: var(--cos-panel);
+  border-color: var(--competition-edge);
+}
+html[data-theme] .competition-deadline-ticket.is-empty .competition-next > strong { color: var(--cos-copy); }
+html[data-theme] .competition-deadline-ticket.is-empty { background: var(--cos-soft); }
+html[data-theme] .competition-date-stub { border-color: var(--competition-edge); }
+html[data-theme] .competition-detail-name a,
+html[data-theme] .competition-back:hover { color: var(--cos-accent); }
+
+/* 关键节点、准备事项及材料面板。 */
+html[data-theme] .competition-panel {
+  --panel-edge: color-mix(in srgb, var(--panel-accent) 31%, var(--cos-line));
+  background: var(--cos-glass);
+  border-color: var(--panel-edge);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] .competition-panel-heading {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--panel-accent) 13%, transparent), transparent),
+    var(--cos-soft);
+  border-color: var(--panel-edge);
+}
+html[data-theme] .competition-panel-heading h2 svg { color: color-mix(in srgb, var(--panel-accent) 32%, var(--cos-ink)); }
+html[data-theme] :is(.competition-milestone, .competition-task, .competition-milestone-date) {
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.competition-milestone, .competition-task).is-archived {
+  opacity: 1;
+  background: var(--cos-soft);
+}
+html[data-theme] :is(.competition-milestone, .competition-task).is-done .competition-check strong {
+  color: var(--cos-muted);
+}
+html[data-theme] :is(.competition-calendar-hint, .competition-form-hint, .competition-due) {
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+  color: var(--cos-copy);
+}
+html[data-theme] .competition-pulse .has-overdue b,
+html[data-theme] .competition-task-date.is-overdue,
+html[data-theme] .competition-deadline-ticket.is-overdue :is(.competition-next > small, .competition-date-stub > strong),
+html[data-theme] .competition-due.is-overdue { color: var(--cos-danger); }
+html[data-theme] .competition-deadline-ticket:is(.is-today, .is-soon) .competition-next > small,
+html[data-theme] .competition-due:is(.is-today, .is-soon) { color: var(--cos-warm); }
+html[data-theme] .competition-due.is-done { color: var(--cos-teal); }
+html[data-theme] .competition-due:is(.is-overdue, .is-today, .is-soon, .is-done) {
+  background: color-mix(in srgb, currentColor 9%, var(--cos-raised));
+}
+html[data-theme] :is(.cal-form-flags, .competition-check, .competition-form-check) input {
+  accent-color: var(--cos-accent);
+}
+html[data-theme] .competition-task .competition-check input { accent-color: var(--cos-teal); }

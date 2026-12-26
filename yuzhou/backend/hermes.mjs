@@ -3,6 +3,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { reviewedProposal } from '../frontend/src/action-review.js';
 import { applyOrganizedContent, validateOrganizedProposal } from '../frontend/src/ai-organizer.js';
 import {validateConversation, conversationSnapshot} from '../frontend/src/ai-conversation-model.js';
 import {WORKSPACE_ACTION_CAPABILITIES,previewWorkspaceActions,listWorkspaceRecords} from '../frontend/src/workspace-actions.js';
@@ -345,7 +346,7 @@ export function createHermesService({ dataDir, store, runModel, extractFile, eng
       catch(error){if(error.status===409&&attempt===0)continue;throw error;}
     }
   }
-  function confirmConversation(job){
+  function confirmConversation(job,review){
     if(job.kind!=='conversation'||job.status!=='succeeded'||!job.proposal||!job.replySaved)fail('NO_PROPOSAL','本轮还没有可确认的整理方案。',409);
     const {state,revision}=store.getWorkspace();
     const request=state?.aiRequests?.find(r=>r.id===job.requestId);
@@ -353,7 +354,15 @@ export function createHermesService({ dataDir, store, runModel, extractFile, eng
     if(!request||request.status!=='waiting_model'||request.conversation?.pendingJobId!==job.id||conversationSnapshot(request)!==job.reviewedSnapshot)fail('STALE_PROPOSAL','你已经补充了新内容或改变了归属，请确认最新一轮方案。',409);
     if(job.proposal.actions&&workspaceFingerprint(state)!==job.reviewedWorkspaceFingerprint)fail('STALE_PROPOSAL','审核后工作台资料已经变化，请重新发送要求核对后再确认，避免覆盖其他设备的修改。',409);
     if(job.proposal.destinationId.startsWith('ledger:')&&!state.ledger?.projects?.some(project=>project.id===job.proposal.destinationId.slice(7)&&!project.archived))fail('INVALID_DESTINATION','该记账项目已归档或删除，请选择有效项目后重新审核。',409);
-    const receipt=applyOrganizedContent(state,request.id,job.proposal,{uid:randomUUID});
+    let proposal=job.proposal;
+    if(review){
+      try {
+        if(Object.keys(review).length!==1)throw new Error('审核参数无效。');
+        proposal=reviewedProposal(job.proposal,review.selection);
+        previewWorkspaceActions(state,proposal.actions,{requestId:request.id});
+      }catch(error){ fail('INVALID_SELECTION',error.message||'请重新审核所选项。',400); }
+    }
+    const receipt=applyOrganizedContent(state,request.id,proposal,{uid:randomUUID});
     request.conversation.confirmedJobId=job.id;delete request.conversation.pendingJobId;delete request.conversation.proposal;
     const saved=store.saveWorkspace(revision,state);return {receipt,workspaceRevision:saved.revision};
   }
@@ -644,10 +653,11 @@ export function createHermesService({ dataDir, store, runModel, extractFile, eng
           });
           json(res, 200, { jobs: recent }); return true;
         }
-        const confirmation=path.match(/^\/api\/ai\/jobs\/([a-f0-9-]{36})\/confirm$/);
+        const confirmation=path.match(/^\/api\/ai\/jobs\/([a-f0-9-]{36})\/(confirm|confirm-selection)$/);
         if(req.method==='POST'&&confirmation){
           const job=jobs.get(confirmation[1]);if(!job||job.kind==='topics')fail('JOB_NOT_FOUND','整理任务不存在。',404);
-          json(res,200,confirmConversation(job));return true;
+          const review=confirmation[2]==='confirm-selection'?await readJson(req,16*1024):null;
+          json(res,200,confirmConversation(job,review));return true;
         }
         const match = path.match(/^\/api\/ai\/jobs\/([a-f0-9-]{36})$/);
         if (req.method === 'GET' && match) {

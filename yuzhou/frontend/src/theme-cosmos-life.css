@@ -1,0 +1,178 @@
+/* 账本与运动共用筛选、统计和表单层次。主题色保留给选中项，收支各有独立颜色。 */
+html[data-theme] .ledger-page {
+  --ledger-ink: var(--cos-ink);
+  --ledger-muted: var(--cos-muted);
+}
+html[data-theme] .fitness-page {
+  --fitness-ink: var(--cos-ink);
+  --fitness-muted: var(--cos-muted);
+}
+html[data-theme] :is(.ledger-filters, .ledger-account-head, .ledger-group, .fitness-panel) {
+  background: var(--cos-glass);
+  border-color: var(--cos-line);
+  box-shadow: var(--cos-shadow);
+}
+html[data-theme] :is(.ledger-account-tabs, .ledger-segments, .fitness-periods, .fitness-metrics) {
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.ledger-account-tabs, .ledger-quick-dates, .ledger-segments,
+  .fitness-periods, .fitness-metrics) button { color: var(--cos-copy); }
+html[data-theme] :is(.ledger-account-tabs, .ledger-quick-dates, .ledger-segments,
+  .fitness-periods, .fitness-metrics) button:hover {
+  background: var(--cos-tint);
+  color: var(--cos-accent);
+}
+html[data-theme] :is(.ledger-account-tabs, .ledger-quick-dates, .ledger-segments,
+  .fitness-periods) button[aria-pressed=true],
+html[data-theme] .fitness-archive-toggle[aria-pressed=true] {
+  color: var(--cos-accent);
+  background: var(--cos-raised);
+  border-color: var(--cos-line);
+  box-shadow: inset 0 0 0 1px var(--cos-line), inset 0 2px var(--cos-glint), 0 3px 9px #20145112;
+}
+html[data-theme] :is(.ledger-filter-fields input, .ledger-filter-fields select,
+  .fitness-date-control input) {
+  background: var(--cos-input);
+  color: var(--cos-ink);
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.ledger-page, .fitness-page, .ledger-form, .fitness-form,
+  .ledger-project-manager) :is(input, textarea, button, select):focus-visible {
+  outline: 2px solid var(--cos-focus);
+  outline-offset: 2px;
+}
+html[data-theme] :is(.ledger-form .field small, .ledger-form-note, .ledger-total-setting small,
+  .ledger-project-manage-row small, .fitness-form .field > small, .fitness-source-note,
+  .fitness-chart-foot, .fitness-list-empty, .ledger-project-empty) { color: var(--cos-muted); }
+html[data-theme] :is(.ledger-total-setting, .fitness-form-hint) {
+  color: var(--cos-copy);
+  border-color: var(--cos-line);
+  background: var(--cos-tint);
+}
+html[data-theme] :is(.ledger-archived, .ledger-inline-total, .ledger-total-setting) input {
+  accent-color: var(--cos-accent);
+}
+html[data-theme] .fitness-enable-setting > input { accent-color: var(--cos-teal); }
+
+/* 动态颜色只为玻璃底和边缘着色，自选纯黑或纯白时数值仍使用前景色。 */
+html[data-theme] .ledger-total { --life-color: var(--total-color); }
+html[data-theme] .ledger-project-card { --life-color: var(--project-color); }
+html[data-theme] .fitness-stat { --life-color: var(--fitness-accent); }
+html[data-theme] :is(.ledger-total, .ledger-project-card, .fitness-stat) {
+  --life-edge: color-mix(in srgb, var(--life-color) 34%, var(--cos-line));
+  color: var(--cos-ink);
+  border-color: var(--life-edge);
+  background:
+    radial-gradient(ellipse at 95% -18%, color-mix(in srgb, var(--life-color) 17%, transparent), transparent 68%),
+    color-mix(in srgb, var(--life-color) 9%, var(--cos-panel));
+  box-shadow: inset 0 1px var(--cos-glint), 0 7px 18px -12px #21195636;
+}
+html[data-theme] :is(.ledger-project-card, button.fitness-stat):is(:hover, .is-selected) {
+  border-color: var(--cos-accent);
+  box-shadow: inset 0 1px var(--cos-glint), inset 0 0 0 1px var(--life-edge), 0 4px 15px -7px var(--life-edge);
+}
+html[data-theme] :is(.ledger-project-card, .fitness-stat).is-selected { outline-color: var(--cos-accent); }
+html[data-theme] :is(.ledger-project-expense small, .ledger-project-status, .ledger-project-foot,
+  .fitness-stat > small, .fitness-stat > strong small) { color: var(--cos-copy); }
+html[data-theme] .ledger-project-foot { border-color: var(--life-edge); }
+html[data-theme] .ledger-project-track { scrollbar-color: var(--cos-accent) transparent; }
+
+/* 账本 */
+html[data-theme] .ledger-page .btn.primary {
+  color: white;
+  background: var(--cos-primary);
+  border-color: transparent;
+  box-shadow: inset 0 1px var(--cos-glint), 0 4px 14px #7047dd30;
+}
+html[data-theme] .ledger-page .btn.primary:hover { box-shadow: 0 5px 18px #7047dd55; }
+html[data-theme] .ledger-account-head { border-left-color: var(--cos-accent); }
+html[data-theme] :is(.ledger-head h1 svg, .ledger-text-button, .ledger-empty > svg,
+  .ledger-total.net > span) { color: var(--cos-accent); }
+html[data-theme] :is(.ledger-account-head p, .ledger-archived, .ledger-entry-archive) {
+  color: var(--cos-muted);
+}
+html[data-theme] .ledger-range-error { color: var(--cos-danger); }
+html[data-theme] .ledger-group > header {
+  border-color: var(--cos-line);
+  background: color-mix(in srgb, var(--group-color) 12%, var(--cos-panel));
+}
+html[data-theme] :is(.ledger-group > header > span, .ledger-entry-main > p) { color: var(--cos-copy); }
+html[data-theme] :is(.ledger-project-manage-row, .ledger-entry + .ledger-entry, .ledger-project-dot) {
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.ledger-entry-main, .ledger-empty h3, .ledger-project-manager) { color: var(--cos-ink); }
+html[data-theme] :is(.ledger-entry.is-expense, .ledger-total.expense) { --flow-color: var(--cos-warm); }
+html[data-theme] :is(.ledger-entry.is-income, .ledger-total.income) { --flow-color: var(--cos-teal); }
+html[data-theme] .ledger-entry .ledger-entry-type {
+  color: var(--flow-color);
+  border-color: color-mix(in srgb, var(--flow-color) 27%, var(--cos-line));
+  background: color-mix(in srgb, var(--flow-color) 10%, var(--cos-raised));
+}
+html[data-theme] :is(.ledger-entry .ledger-amount, .ledger-total:is(.income, .expense) > span) {
+  color: var(--flow-color);
+}
+html[data-theme] :is(.ledger-entry-archive:hover, .ledger-example) {
+  background: var(--cos-tint);
+  color: var(--cos-accent);
+}
+html[data-theme] .ledger-empty {
+  background: var(--cos-glass);
+  color: var(--cos-muted);
+  border-color: var(--cos-line);
+}
+
+/* 运动趋势。保留指标传入的主题色、真实柱高、缺失值与零值标记。 */
+html[data-theme] :is(.fitness-heading h2 > span, .fitness-chart-empty > span) { color: var(--cos-teal); }
+html[data-theme] .fitness-trend {
+  border-color: color-mix(in srgb, var(--fitness-accent) 30%, var(--cos-line));
+}
+html[data-theme] .fitness-metrics button[aria-pressed=true] {
+  color: var(--cos-ink);
+  background: color-mix(in srgb, var(--fitness-accent) 25%, var(--cos-panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fitness-accent) 55%, var(--cos-line));
+}
+html[data-theme] .fitness-bars {
+  background: repeating-linear-gradient(to top, transparent 0 47px, var(--cos-line) 47px 48px);
+  border-color: var(--cos-line);
+}
+html[data-theme] .fitness-bar-track i {
+  background: linear-gradient(to top, color-mix(in srgb, var(--fitness-accent) 64%, #6743af), var(--fitness-accent));
+  border-color: color-mix(in srgb, var(--fitness-accent) 55%, #765bb5);
+}
+html[data-theme] .fitness-bar.is-missing .fitness-bar-track::after { background: var(--cos-muted); }
+html[data-theme] .fitness-bar.is-zero .fitness-bar-track::after {
+  background: color-mix(in srgb, var(--fitness-accent), var(--cos-ink));
+}
+html[data-theme] :is(.fitness-bar, .fitness-scale) { color: var(--cos-muted); }
+html[data-theme] .fitness-bar-track b { color: var(--cos-ink); }
+html[data-theme] .fitness-chart-empty {
+  background: radial-gradient(ellipse at bottom, #3bc9ba14, transparent 68%), var(--cos-soft);
+}
+html[data-theme] .fitness-records .fitness-panel-head {
+  background: var(--cos-soft);
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.fitness-panel-head h3 > span, .fitness-record-actions .icon-btn:hover) {
+  background: var(--cos-tint);
+  color: var(--cos-accent);
+}
+html[data-theme] :is(.fitness-record, .fitness-record-source, .fitness-record-dot) {
+  border-color: var(--cos-line);
+}
+html[data-theme] :is(.fitness-record-title time, .fitness-record-value > span:first-child,
+  .fitness-record-value > small, .fitness-record-source) { color: var(--cos-muted); }
+html[data-theme] .fitness-record-source p { color: var(--cos-copy); }
+html[data-theme] .fitness-record-actions .icon-btn {
+  background: var(--cos-soft);
+  color: var(--cos-copy);
+}
+/* 对应 fitness.css 中强制颜色的未记录提示和小屏记录边框。 */
+html[data-theme] .fitness-not-recorded { color: var(--cos-muted) !important; }
+@media (max-width: 680px) {
+  html[data-theme] .fitness-record {
+    background: color-mix(in srgb, var(--fitness-record-color) 6%, var(--cos-panel));
+    border-color: color-mix(in srgb, var(--fitness-record-color) 25%, var(--cos-line)) !important;
+    border-left-color: var(--fitness-record-color) !important;
+  }
+}

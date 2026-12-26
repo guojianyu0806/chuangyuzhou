@@ -1,3 +1,5 @@
+import {themeSwitch} from './theme.js';
+import {DDL_STYLE_OPTIONS,getDdlStyle,setDdlStyle} from './topics-3d-living.js';
 import {icon} from './icons.js';
 import {escapeHTML as esc,putFile,getFile,download,VERSION} from './services.js';
 import {seedEnglish} from './english-state.js';
@@ -174,10 +176,10 @@ function makeContext(){
   local.editSpace=id=>openSpaceDialog(local,viewState.spaces.find(s=>s.id===id));
   local.routeContent=payload=>routeContent(local,payload);
   local.undoRoute=(receipt,id)=>undoRoute(local,receipt,id);
-  local.confirmAI=async jobId=>{
+  local.confirmAI=async (jobId,selection)=>{
     const editTick=cloudEditTick;
     return cloudClient.runWorkspaceMutation(
-      ()=>cloudClient.request(`/api/ai/jobs/${encodeURIComponent(jobId)}/confirm`,{method:'POST',body:{}}),
+      ()=>cloudClient.request(`/api/ai/jobs/${encodeURIComponent(jobId)}/${selection?'confirm-selection':'confirm'}`,{method:'POST',body:selection?{selection}:{}}),
       {canApply:()=>state===viewState&&cloudEditTick===editTick&&!dialog.open&&!hasUnsavedCloudFields(),apply:adoptCloudState}
     );
   };
@@ -250,7 +252,7 @@ function shell(){
   <div class="workspace-switch"><span class="workspace-avatar">我</span><span><strong data-workbench-title>${esc(getWorkbench(state).title)}</strong><small>按你的方式搭建</small></span></div>
   <div class="rail-scroll"><div class="rail-navigation"></div></div>
   <div class="sidebar-bottom"><button class="settings-link rail-update" data-action="check-update" aria-label="检查更新" title="检查更新">${icon('refresh')}<span>检查更新</span></button><button class="rail-new" data-action="new-space" aria-label="新建工作区">${icon('plus',20)}<span>新建工作区</span></button><a class="settings-link" href="#/settings" aria-label="偏好与连接" title="偏好与连接">${icon('settings')}<span>偏好与连接</span></a><button class="profile" data-go="settings" aria-label="个人设置"><span class="avatar">${esc(state.profile.name.slice(0,1))}</span><span><strong>${esc(state.profile.name)}</strong><small>项目工作台</small></span></button></div></aside>
-  <div class="app-main"><header class="topbar"><div class="breadcrumb"><button class="mobile-menu icon-btn" data-action="toggle-nav" aria-label="展开导航">${icon('menu')}</button><a href="#/home" class="desktop-label">工作台</a><span class="slash desktop-label">/</span><strong id="current-page">空间主页</strong></div><button class="search-trigger" data-action="search" aria-label="搜索所有空间">${icon('search',17)}<span>搜索所有空间…</span><kbd>Ctrl K</kbd></button><div class="topbar-actions"><button class="app-update-trigger" data-action="check-update" aria-label="检查界面更新" title="检查界面更新">${icon('refresh',16)}<span>更新</span></button><button class="sync-indicator" data-go="settings"><span class="status-dot"></span><span>本机已就绪</span></button><button class="icon-btn" data-action="notifications" aria-label="通知">${icon('bell')}</button><button class="avatar small-avatar" data-go="settings" aria-label="个人设置">${esc(state.profile.name.slice(0,1))}</button></div></header>
+  <div class="app-main"><header class="topbar"><div class="breadcrumb"><button class="mobile-menu icon-btn" data-action="toggle-nav" aria-label="展开导航">${icon('menu')}</button><a href="#/home" class="desktop-label">工作台</a><span class="slash desktop-label">/</span><strong id="current-page">空间主页</strong></div><button class="search-trigger" data-action="search" aria-label="搜索所有空间">${icon('search',17)}<span>搜索所有空间…</span><kbd>Ctrl K</kbd></button><div class="topbar-actions">${themeSwitch()}<button class="app-update-trigger" data-action="check-update" aria-label="检查界面更新" title="检查界面更新">${icon('refresh',16)}<span>更新</span></button><button class="sync-indicator" data-go="settings"><span class="status-dot"></span><span>本机已就绪</span></button><button class="icon-btn" data-action="notifications" aria-label="通知">${icon('bell')}</button><button class="avatar small-avatar" data-go="settings" aria-label="个人设置">${esc(state.profile.name.slice(0,1))}</button></div></header>
   <div class="mode-banner personal-banner">${icon('shield',15)}<span>${cloudClient?'工作台已连接，修改会随账号同步。':'工作台数据保存在当前浏览器。'}</span></div>
   <main id="main" tabindex="-1"></main><footer class="page-footer"><span>一点一滴，都是你的积累。</span><span>创宇宙 · 基于宇宙 v${VERSION}</span></footer></div>
   <nav class="bottom-nav" aria-label="移动导航">${[['home','orbit','工作台'],['builder','layers','搭建'],['ai','sparkles','AI伙伴']].map(([id,i,label])=>`<a href="#/${id}" data-nav="${id}">${icon(i,21)}<span>${label}</span></a>`).join('')}<button data-action="toggle-nav">${icon('menu',21)}<span>更多</span></button></nav>
@@ -387,6 +389,33 @@ function renderInbox(){
       onDownload:async id=>{
         try{const capture=state.captures.find(c=>c.id===id);if(!capture?.blobId)throw new Error('没有可下载的附件。');const blob=await getFile(capture.blobId);if(!blob)throw new Error('附件暂时不可用。');download(blob,capture.fileName||'灵感附件');}
         catch(error){toast(error.message);}
+      },
+      onColliderCommit:payload=>{
+        const createdIds={captures:[],tasks:[]};
+        const nowIso=new Date().toISOString();
+        for(const entry of payload){
+          const trace=`（灵感对撞溯源：${(entry.provenance?.sourceTitles||[]).join(' × ')}）`;
+          if(entry.targetKind==='task'){
+            const tid=uid();
+            insertColoredRecord(state,state.tasks,{id:tid,title:entry.title.slice(0,100),description:`${entry.content}\n${trace}`,category:'个人',date:'',priority:'normal',done:false,source:'梦境 · 灵感对撞',createdAt:nowIso});
+            createdIds.tasks.push(tid);
+          }else{
+            const cid=uid();
+            insertColoredRecord(state,state.captures,{id:cid,text:`${entry.title}\n${entry.content}\n${trace}`,category:'学习灵感',tags:'灵感对撞',archived:false,createdAt:nowIso});
+            createdIds.captures.push(cid);
+          }
+        }
+        save();
+        toast(`已保存 ${payload.length} 条灵感对撞产物，支持一键撤销。`);
+        return {createdIds};
+      },
+      onColliderUndo:createdIds=>{
+        if(!createdIds)return;
+        const capSet=new Set(createdIds.captures||[]),taskSet=new Set(createdIds.tasks||[]);
+        state.captures=state.captures.filter(c=>!capSet.has(c.id));
+        state.tasks=state.tasks.filter(t=>!taskSet.has(t.id));
+        save();
+        toast('已撤销本次灵感对撞保存的产物。');
       }
     });
     return;
@@ -476,6 +505,23 @@ function renderSettings(){
   if(recoveryKeys.length){const recoveryButton=document.createElement('button');recoveryButton.className='btn full';recoveryButton.textContent=`查看窗口冲突恢复副本（${recoveryKeys.length}）`;ctx.root.querySelector('[data-action=import]').after(recoveryButton);recoveryButton.onclick=()=>{modal({title:'窗口改动恢复副本',body:'<p class="muted">这些记录因另一窗口有新内容而未覆盖保存。可以导出后，通过导入功能补充到当前空间。</p><div id="recovery-list" class="stack" style="margin-top:20px"></div>'});const list=dialog.querySelector('#recovery-list');for(const key of recoveryKeys){try{const data=JSON.parse(workspaceStorage.getItem(key));const b=document.createElement('button');b.className='btn';b.textContent=`导出 ${new Date(data.updatedAt).toLocaleString('zh-CN')} 的副本`;b.onclick=()=>exportBackup(data);list.append(b);}catch{}}};}
   ctx.root.querySelector('#profile-form').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target);const name=data.get('name').trim(),major=data.get('major').trim();if(!name){toast('请填写称呼。');return;}state.profile.name=name;state.profile.major=major;save();shell();render();toast('个人资料已保存。');};
   ctx.root.querySelector('#provider').onchange=e=>{state.profile.provider=e.target.value;save();toast('模型偏好已保存，等待服务端连接。');};
+  const ddlPanel=document.createElement('section');ddlPanel.className='panel';
+  const currentDdl=getDdlStyle();
+  const ddlIcons={
+    beacon:'<svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><circle cx="18" cy="25" r="7" fill="currentColor" opacity=".2"/><path d="M18 5L21.5 11L18 15L14.5 11Z" fill="currentColor"/><path d="M18 14V23" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".7"/></svg>',
+    arc:'<svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="7" fill="currentColor" opacity=".2"/><path d="M8 22A11 11 0 1 1 27 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="27" cy="11" r="2.6" fill="currentColor"/></svg>',
+    comet:'<svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><circle cx="18" cy="19" r="6.5" fill="currentColor" opacity=".2"/><path d="M9 24C11 14 20 9 28 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><circle cx="28" cy="11" r="2.8" fill="currentColor"/></svg>',
+    off:'<svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="8" stroke="currentColor" stroke-width="1.8" opacity=".45"/><path d="M11 25L25 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".65"/></svg>'
+  };
+  ddlPanel.innerHTML=`<div class="section-head"><h2>三维星图 DDL 提示样式</h2><span class="badge">本机视觉偏好</span></div><p class="muted">在「按主题查看 → 三维主题图」中提示 72 小时内临期或逾期星球的方式。修改后立即生效，不占用三维舞台空间。</p><div class="ddl-style-grid" role="radiogroup" aria-label="三维星图 DDL 提示样式">${DDL_STYLE_OPTIONS.map(opt=>`<label class="ddl-style-option ${opt.id===currentDdl?'is-active':''}"><input type="radio" name="wt3d-ddl-style" value="${esc(opt.id)}" ${opt.id===currentDdl?'checked':''}><span class="ddl-style-preview">${ddlIcons[opt.id]||''}</span><div><strong>${esc(opt.label)}</strong><small>${esc(opt.desc)}</small></div></label>`).join('')}</div>`;
+  ddlPanel.addEventListener('change',e=>{
+    if(e.target.name!=='wt3d-ddl-style')return;
+    setDdlStyle(e.target.value);
+    ddlPanel.querySelectorAll('.ddl-style-option').forEach(el=>el.classList.toggle('is-active',el.querySelector('input')?.checked));
+    const chosen=DDL_STYLE_OPTIONS.find(o=>o.id===e.target.value);
+    toast(`三维星图 DDL 提示已切换为「${chosen?.label||e.target.value}」。`);
+  });
+  ctx.root.querySelector('.settings-layout .stack')?.append(ddlPanel);
   if(cloudClient)renderCloudSettings();
   const removalButton=document.createElement('button');removalButton.className='btn full danger';removalButton.dataset.action='remove-archived';removalButton.textContent='清理已归档空间';ctx.root.querySelector('[data-action=import]').after(removalButton);
   ctx.root.onclick=async e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='export')await exportBackup();if(a==='import')importBackup();if(a==='remove-archived')openArchivedRemoval(makeContext());if(a==='paste-message'){captureDialog();dialog.querySelector('[name=category]').value='消息摘录';}};
@@ -679,7 +725,7 @@ function updateCloudShell(){
   const indicator=document.querySelector('.sync-indicator');
   if(indicator){indicator.dataset.status=cloudClient.status;indicator.innerHTML=`<span class="status-dot"></span><span>${esc(cloudClient.label)}</span>`;indicator.title=cloudClient.error||cloudClient.label;}
   const modeText=document.querySelector('.mode-banner>span');
-  if(modeText)modeText.textContent='你的内容已连接当前工作台，保存状态见右上角。';
+  if(modeText)modeText.textContent=`你的内容已连接当前工作台 · ${cloudClient.label}`;
   const footer=document.querySelector('.page-footer>span:last-child');if(footer)footer.textContent=`创宇宙 · 基于宇宙 v${VERSION}`;
   let banner=document.querySelector('.cloud-sync-banner');
   if(!banner){banner=document.createElement('div');banner.className='cloud-sync-banner';banner.setAttribute('role','status');document.querySelector('#main')?.before(banner);}
