@@ -29,3 +29,4 @@ AI 归类与灵感对撞保留人工审核边界。基础演示使用本地可�
 - 修复提交：`eb44dfe`
 - 回归记录：982 项，979 通过，0 失败，3 项可选跳过
 - 参赛视频以 `media/national-v5/chuangyuzhou-national-v5-final.mp4` 保存为公开媒体文件。公开材料包 `media/national-v5/chuangyuzhou-national-v5-submission-public.zip` 包含演示视频、无旁白素材、音频、字幕和文档，源码以本分支形式提供
+- 作品介绍文档以 `media/national-v5/chuangyuzhou-national-v5-work-introduction.pdf` 保存为公开 PDF
